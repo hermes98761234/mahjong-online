@@ -1,0 +1,94 @@
+// Aggregate root: four seats and the deals played at them. Knows nothing about networks or timers.
+import { botAction } from './bot.ts';
+import { apply, deal, legalActions, nextDeal, type Action, type Deal } from './deal.ts';
+
+/** A person holding a seat. `token` proves it is the same person when they come back. */
+export type Occupant = { name: string; token: string; present: boolean; audio: boolean; video: boolean };
+export type Table = { seats: (Occupant | null)[]; deal: Deal | null; password: string };
+/** `name` is null for a seat nobody has taken. `human` is false while a bot plays it. */
+export type Player = { name: string | null; human: boolean; audio: boolean; video: boolean };
+/** What an outsider may know about a table. Never includes the password. */
+export type Summary = { host: string; humans: number; locked: boolean; started: boolean };
+
+const SEATS = [0, 1, 2, 3];
+
+const occupant = (name: string, token: string): Occupant => ({
+  name: name.slice(0, 16) || 'Guest',
+  token,
+  present: true,
+  audio: false,
+  video: false,
+});
+
+/** Seat 0 belongs to the host for the life of the table. */
+export const openTable = (hostName: string, token: string, password = ''): Table => ({
+  seats: [occupant(hostName, token), null, null, null],
+  deal: null,
+  password,
+});
+
+export const summary = (table: Table): Summary => ({
+  host: table.seats[0]!.name,
+  humans: SEATS.filter((i) => isHuman(table, i)).length,
+  locked: !!table.password,
+  started: !!table.deal,
+});
+
+/**
+ * A returning player gets their seat back without the password.
+ * Others need the password and take the first empty or abandoned seat.
+ */
+export function join(table: Table, name: string, token: string, password = ''): number | 'full' | 'password' {
+  const find = (ok: (o: Occupant | null) => boolean) => SEATS.find((i) => i > 0 && ok(table.seats[i]));
+  const own = find((o) => o?.token === token);
+  if (own === undefined && password !== table.password) return 'password';
+  const seat = own ?? find((o) => !o) ?? find((o) => !o!.present);
+  if (seat === undefined) return 'full';
+  table.seats[seat] = occupant(name, token);
+  return seat;
+}
+
+/** Before the first deal the seat is freed; afterwards it is held and a bot fills in. */
+export function leave(table: Table, seat: number) {
+  if (seat === 0) return;
+  if (table.deal) table.seats[seat]!.present = false;
+  else table.seats[seat] = null;
+}
+
+export function setDevices(table: Table, seat: number, audio: boolean, video: boolean) {
+  const o = table.seats[seat];
+  if (o) Object.assign(o, { audio, video });
+}
+
+/** Deal the first hand, or the next one once the current hand is over. */
+export function startDeal(table: Table): boolean {
+  if (table.deal && table.deal.phase !== 'over') return false;
+  table.deal = table.deal ? nextDeal(table.deal) : deal();
+  return true;
+}
+
+export const act = (table: Table, seat: number, action: Action) => !!table.deal && apply(table.deal, seat, action);
+
+export const isHuman = (table: Table, seat: number) => !!table.seats[seat]?.present;
+
+/** Who the table is waiting on. Bots move first; humans are only timed once no bot can move. */
+export function pending(table: Table): { seats: number[]; bots: boolean } {
+  const waiting = table.deal ? SEATS.filter((i) => legalActions(table.deal!, i).length) : [];
+  const bots = waiting.filter((i) => !isHuman(table, i));
+  return bots.length ? { seats: bots, bots: true } : { seats: waiting, bots: false };
+}
+
+/** Play for these seats: bots on their turn, humans whose time ran out. */
+export function autoPlay(table: Table, seats: number[]) {
+  for (const i of seats) {
+    const a = botAction(table.deal!, i);
+    if (a) apply(table.deal!, i, a);
+  }
+}
+
+export function players(table: Table): Player[] {
+  return table.seats.map((o, i) => {
+    const human = isHuman(table, i);
+    return { name: o?.name ?? null, human, audio: human && o!.audio, video: human && o!.video };
+  });
+}

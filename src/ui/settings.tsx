@@ -1,0 +1,100 @@
+// Language, theme and the help page. Kept in the browser.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DICTS, I18n, LANG_NAMES, useT, type Lang } from './i18n.ts';
+
+type Theme = 'auto' | 'light' | 'dark';
+export type Settings = { lang: Lang; theme: Theme; setLang: (l: Lang) => void; setTheme: (t: Theme) => void };
+
+const initialLang = (): Lang => {
+  const wanted = localStorage.getItem('mj-lang') ?? navigator.language.slice(0, 2);
+  return wanted in DICTS ? (wanted as Lang) : 'en';
+};
+
+export function SettingsProvider({ children }: { children: (s: Settings) => ReactNode }) {
+  const [lang, setLang] = useState(initialLang);
+  const [theme, setTheme] = useState((localStorage.getItem('mj-theme') ?? 'auto') as Theme);
+  useEffect(() => {
+    localStorage.setItem('mj-lang', lang);
+    document.documentElement.lang = lang;
+  }, [lang]);
+  useEffect(() => {
+    localStorage.setItem('mj-theme', theme);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  return <I18n.Provider value={DICTS[lang]}>{children({ lang, theme, setLang, setTheme })}</I18n.Provider>;
+}
+
+export function SettingsBar({ lang, theme, setLang, setTheme }: Settings) {
+  const t = useT();
+  return (
+    <span className="settings">
+      <select aria-label={t.language} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+        {Object.entries(LANG_NAMES).map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select aria-label={t.theme} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+        {(['auto', 'light', 'dark'] as const).map((id) => (
+          <option key={id} value={id}>
+            {t.themes[id]}
+          </option>
+        ))}
+      </select>
+      <Help />
+    </span>
+  );
+}
+
+const FAAN = [
+  [1, ['selfDraw', 'concealed', 'redDragon', 'greenDragon', 'whiteDragon', 'seatWind', 'roundWind']],
+  [3, ['allPungs', 'halfFlush']],
+  [4, ['sevenPairs']],
+  [7, ['fullFlush']],
+  [10, ['allHonors']],
+  [13, ['orphans']],
+] as const;
+
+/** A native dialog, so help opens over a running game. `#help` in the address opens it too. */
+function Help() {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (location.hash === '#help' && !ref.current!.open) ref.current!.showModal();
+  }, []);
+  return (
+    <>
+      <button type="button" onClick={() => ref.current!.showModal()}>
+        {t.help}
+      </button>
+      <dialog ref={ref} className="help" aria-label={t.help}>
+        <form method="dialog">
+          <button>{t.close}</button>
+        </form>
+        <h2>{t.help}</h2>
+        {t.guide.map((section) => (
+          <section key={section.title}>
+            <h3>{section.title}</h3>
+            <ul>
+              {section.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <h3>{t.faanTitle}</h3>
+        <table>
+          <tbody>
+            {FAAN.map(([faan, ids]) => (
+              <tr key={faan}>
+                <th>{faan}</th>
+                <td>{ids.map((id) => t.yaku[id]).join(', ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </dialog>
+    </>
+  );
+}
