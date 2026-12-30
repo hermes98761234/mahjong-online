@@ -20,9 +20,10 @@ export type ToGuest =
 /** A message channel to the other side. */
 export type Link = { peerId: string; send: (message: ToHost | ToGuest) => void };
 
-/** What a player's interface can ask for, whether it runs on the host or a guest. */
+/** What any player's interface can ask for. */
 export type Session = {
   act: (action: Action) => void;
   setMedia: (audio: boolean, video: boolean) => void;
-  start: () => void; // host only
 };
+/** Only the host can deal. */
+export type HostSession = Session & { start: () => void };

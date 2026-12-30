@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type Peer from 'peerjs';
-import type { Session, Snapshot } from '../application/protocol.ts';
+import type { HostSession, Session, Snapshot } from '../application/protocol.ts';
 import { openRoom, type RoomConfig, type RoomError } from '../infrastructure/peerRoom.ts';
 
-export type Room = Session & { peer: Peer | null; code: string; snapshot: Snapshot | null; error: RoomError | null };
+export type Room = HostSession & { peer: Peer | null; code: string; snapshot: Snapshot | null; error: RoomError | null };
 
 /** `config` must not change for the life of the component. */
 export function useRoom(config: RoomConfig): Room {
@@ -11,7 +11,7 @@ export function useRoom(config: RoomConfig): Room {
   const [error, setError] = useState<RoomError | null>(null);
   const [peer, setPeer] = useState<Peer | null>(null);
   const [code, setCode] = useState('');
-  const session = useRef<Session | null>(null);
+  const session = useRef<Session | HostSession | null>(null);
 
   useEffect(
     () =>
@@ -32,6 +32,7 @@ export function useRoom(config: RoomConfig): Room {
     error,
     act: (action) => session.current?.act(action),
     setMedia: (audio, video) => session.current?.setMedia(audio, video),
-    start: () => session.current?.start(),
+    // A guest has no start(), and the interface offers it to the host only.
+    start: () => session.current && 'start' in session.current && session.current.start(),
   };
 }

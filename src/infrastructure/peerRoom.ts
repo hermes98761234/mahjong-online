@@ -2,14 +2,8 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { guestSession } from '../application/guest.ts';
 import { hostSession } from '../application/host.ts';
-import type { Denial, Link, Session, Snapshot, ToGuest } from '../application/protocol.ts';
-import type { Summary } from '../domain/table.ts';
-
-const PREFIX = 'mahjong-tbl-';
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-// There is no directory server. A listed table takes one of these fixed ids, and the list
-// is made by asking each one. ponytail: 16 listed tables; use a real directory to go past that.
-const SLOTS = Array.from({ length: 16 }, (_, i) => `PUB${String(i).padStart(2, '0')}`);
+import type { Denial, HostSession, Link, Session, Snapshot } from '../application/protocol.ts';
+import { newCode, PREFIX, SLOTS } from './ids.ts';
 
 export type RoomConfig = { name: string } & (
   | { mode: 'solo' }
@@ -17,18 +11,14 @@ export type RoomConfig = { name: string } & (
   | { mode: 'join'; code: string; password: string; quick?: boolean }
 );
 export type RoomError = Denial | 'notFound' | 'listFull' | 'unsupported' | 'network' | 'lost';
-export type ListedTable = Summary & { code: string };
 
 type Events = {
-  onSession: (session: Session) => void;
+  onSession: (session: Session | HostSession) => void;
   onPeer: (peer: Peer) => void;
   onCode: (code: string) => void;
   onSnapshot: (s: Snapshot) => void;
   onError: (error: RoomError) => void;
 };
-
-const newCode = () =>
-  [...crypto.getRandomValues(new Uint8Array(6))].map((b) => ALPHABET[b % ALPHABET.length]).join('');
 
 const myToken = () => {
   let t = sessionStorage.getItem('mj-token');
@@ -68,40 +58,6 @@ function claim(id: string, track: (p: Peer) => void): Promise<Peer | null> {
       else reject(e);
     });
   });
-}
-
-/** Ask every listed slot who is there. */
-export function listTables(): Promise<ListedTable[]> {
-  return new Promise((resolve) => {
-    const peer = new Peer();
-    const found: ListedTable[] = [];
-    let left = SLOTS.length;
-    const done = () => {
-      clearTimeout(timeout);
-      peer.destroy();
-      resolve(found.sort((a, b) => a.code.localeCompare(b.code)));
-    };
-    const answered = () => --left === 0 && done();
-    const timeout = setTimeout(done, 6000);
-    peer.on('error', (e) => (e.type === 'peer-unavailable' ? void answered() : done()));
-    peer.on('open', () => {
-      for (const code of SLOTS) {
-        const conn = peer.connect(PREFIX + code, { reliable: true });
-        conn.on('open', () => conn.send({ type: 'info' }));
-        conn.on('data', (data) => {
-          const msg = data as ToGuest;
-          if (msg.type !== 'info') return;
-          found.push({ code, host: msg.host, humans: msg.humans, locked: msg.locked, started: msg.started });
-          answered();
-        });
-      }
-    });
-  });
-}
-
-/** The first listed table that a stranger can walk into. `before` limits the search to lower codes. */
-export async function findOpenTable(before?: string): Promise<ListedTable | undefined> {
-  return (await listTables()).find((t) => !t.locked && !t.started && t.humans < 4 && (!before || t.code < before));
 }
 
 /** Open a room. Returns a function that closes everything. */
@@ -145,11 +101,11 @@ export function openRoom(config: RoomConfig, events: Events) {
     // Lost the signaling server only: data and media links survive, so just re-register.
     p.on('disconnected', () => !p.destroyed && p.reconnect());
     p.on('error', (e) => {
-      if (e.type === 'peer-unavailable' && config.mode === 'join') events.onError('notFound');
-      else if (e.type === 'browser-incompatible') events.onError('unsupported');
+      if (e.type === 'browser-incompatible') events.onError('unsupported');
       else console.warn('peer', e.type, e.message);
     });
-    events.onPeer(p);
+    p.on('open', () => events.onPeer(p));
+    if (p.open) events.onPeer(p);
   }
 
   async function host(listed: boolean) {
@@ -184,14 +140,18 @@ export function openRoom(config: RoomConfig, events: Events) {
     events.onSession(guest);
     events.onCode(code);
     const p = (peer = new Peer());
+    watch(p);
+    // A missing table, or no connection service before we ever got through.
+    p.on('error', (e) => {
+      if (e.type === 'peer-unavailable') fail('notFound');
+      else if (!p.open) fail('network');
+    });
     p.once('open', () => {
-      watch(p);
       const conn = p.connect(PREFIX + code, { reliable: true });
       conn.on('open', () => guest.connected(linkOf(conn)));
       conn.on('data', guest.received);
       onGone(conn, () => fail('lost'));
     });
-    p.on('error', (e) => e.type === 'peer-unavailable' && fail('notFound'));
   }
 
   if (config.mode === 'solo') {

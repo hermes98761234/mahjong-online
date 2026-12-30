@@ -1,6 +1,6 @@
 // Domain service: the automatic player for empty seats and timed-out humans.
 import { legalActions, type Action, type Deal } from './deal.ts';
-import { countOf, isSuit, rank, type Tile } from './tiles.ts';
+import { countOf, isSuit, rank, run, type Tile } from './tiles.ts';
 
 /** Bot: win when possible, pung honors, otherwise discard the least connected tile. */
 export function botAction(s: Deal, seat: number): Action | null {
@@ -17,7 +17,7 @@ export function botAction(s: Deal, seat: number): Action | null {
     if (pung && (t >= 27 || s.melds[seat].length)) return pung;
     // Chow only once the hand is already open, and only with tiles that are not part of a pair.
     const chow = legal.find(
-      (a) => a.type === 'chow' && [a.tile, a.tile + 1, a.tile + 2].every((x) => x === t || countOf(hand, x) === 1),
+      (a) => a.type === 'chow' && run(a.tile).every((x) => x === t || countOf(hand, x) === 1),
     );
     return chow && s.melds[seat].length && !hand.includes(t) ? chow : { type: 'pass' };
   }

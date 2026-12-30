@@ -14,7 +14,7 @@ const tileCount = (s: Deal) =>
 
 test('winning shapes', () => {
   assert.ok(scoreHand([0, 1, 2, 3, 4, 5, 9, 10, 11, 27, 27, 27, 31, 31], [], ctx));
-  assert.ok(scoreHand([0, 0, 2, 2, 4, 4, 9, 9, 11, 11, 27, 27, 31, 31], [], ctx)?.yaku.some(([y]) => y === 'sevenPairs'));
+  assert.ok(scoreHand([0, 0, 2, 2, 4, 4, 9, 9, 11, 11, 27, 27, 31, 31], [], ctx)?.yaku.includes('sevenPairs'));
   assert.equal(scoreHand([0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33, 33], [], ctx)?.faan, 13);
   assert.equal(scoreHand([0, 1, 2, 3, 4, 5, 9, 10, 11, 27, 27, 28, 31, 31], [], ctx), null);
   // 8-9-1 across suits is not a run

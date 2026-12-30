@@ -1,7 +1,8 @@
 // Use cases of the hosting browser: seat guests, apply their moves, keep the game moving, publish views.
 import { viewFor } from '../domain/deal.ts';
+import { SEATS } from '../domain/seats.ts';
 import * as tables from '../domain/table.ts';
-import type { Link, Session, Snapshot, ToGuest, ToHost } from './protocol.ts';
+import type { HostSession, Link, Snapshot, ToGuest, ToHost } from './protocol.ts';
 
 const TURN_SECONDS = 45;
 const BOT_DELAY_MS = 800;
@@ -24,16 +25,18 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
   const seatOf = (link: Link) => [...links].find(([, l]) => l === link)?.[0];
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Two people start a countdown, four people start at once. */
+  function cancelCountdown() {
+    clearTimeout(startTimer);
+    startTimer = undefined;
+  }
+
+  /** Two people start a countdown, a full table starts at once. */
   function gather() {
     const { humans, started } = tables.summary(table);
-    if (!autoStart || started || humans < 2) {
-      clearTimeout(startTimer);
-      startTimer = undefined;
-    } else if (humans === 4) {
+    if (!autoStart || started || humans < 2) return cancelCountdown();
+    if (humans === SEATS.length) {
+      cancelCountdown();
       tables.startDeal(table);
-      clearTimeout(startTimer);
-      startTimer = undefined;
     } else if (!startTimer) {
       startAt = Date.now() + AUTO_START_SECONDS * 1000;
       startTimer = setTimeout(() => tables.startDeal(table) && sync(), AUTO_START_SECONDS * 1000);
@@ -91,7 +94,7 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
     sync();
   }
 
-  const session: Session = {
+  const session: HostSession = {
     act: (action) => tables.act(table, 0, action) && sync(),
     setMedia: (audio, video) => {
       tables.setDevices(table, 0, audio, video);

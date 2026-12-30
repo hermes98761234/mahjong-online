@@ -1,7 +1,33 @@
 // Domain service: does a hand win, what is it worth, and who pays.
-import { isSuit, rank, ORPHANS, type Tile } from './tiles.ts';
+import { SEATS } from './seats.ts';
+import { isSuit, rank, run, type Tile } from './tiles.ts';
+
+const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
 
 export type Meld = { type: 'chow' | 'pung' | 'kong'; tile: Tile; concealed?: boolean };
+
+/** The tiles a meld shows. */
+export const meldTiles = ({ type, tile }: Meld): Tile[] =>
+  type === 'chow' ? run(tile) : Array<Tile>(type === 'pung' ? 3 : 4).fill(tile);
+
+/** What each scoring pattern is worth. */
+export const FAAN = {
+  selfDraw: 1,
+  concealed: 1,
+  redDragon: 1,
+  greenDragon: 1,
+  whiteDragon: 1,
+  seatWind: 1,
+  roundWind: 1,
+  allPungs: 3,
+  halfFlush: 3,
+  sevenPairs: 4,
+  fullFlush: 7,
+  allHonors: 10,
+  orphans: 13,
+};
+export type Yaku = keyof typeof FAAN;
+export type Win = { faan: number; yaku: Yaku[] };
 
 /** All ways to split tile counts into melds (chows and pungs). Returns one list of melds per split. */
 function splits(c: number[]): Meld[][] {
@@ -21,12 +47,6 @@ function splits(c: number[]): Meld[][] {
   return out;
 }
 
-export type Yaku =
-  | 'selfDraw' | 'concealed' | 'halfFlush' | 'fullFlush' | 'allHonors' | 'orphans' | 'sevenPairs'
-  | 'allPungs' | 'redDragon' | 'greenDragon' | 'whiteDragon' | 'seatWind' | 'roundWind';
-export type Score = [Yaku, number];
-export type Win = { faan: number; yaku: Score[] };
-
 /** Best scoring reading of a hand, or null if it is not a winning hand. `hand` includes the winning tile. */
 export function scoreHand(
   hand: Tile[],
@@ -40,17 +60,17 @@ export function scoreHand(
   const honors = all.some((t) => !isSuit(t));
   const concealed = melds.every((m) => m.concealed);
 
-  const common: Score[] = [];
-  if (ctx.selfDraw) common.push(['selfDraw', 1]);
-  if (concealed) common.push(['concealed', 1]);
-  if (suits.size === 1) common.push(honors ? ['halfFlush', 3] : ['fullFlush', 7]);
-  if (suits.size === 0) common.push(['allHonors', 10]);
+  const common: Yaku[] = [];
+  if (ctx.selfDraw) common.push('selfDraw');
+  if (concealed) common.push('concealed');
+  if (suits.size === 1) common.push(honors ? 'halfFlush' : 'fullFlush');
+  if (suits.size === 0) common.push('allHonors');
 
-  const readings: Score[][] = [];
+  const readings: Yaku[][] = [];
   if (!melds.length && hand.length === 14) {
     if (ORPHANS.every((t) => counts[t] > 0) && ORPHANS.reduce((s, t) => s + counts[t], 0) === 14)
-      readings.push([['orphans', 13]]);
-    if (counts.every((n) => n % 2 === 0)) readings.push([['sevenPairs', 4], ...common]);
+      readings.push(['orphans']);
+    if (counts.every((n) => n % 2 === 0)) readings.push(['sevenPairs', ...common]);
   }
   for (let pair = 0; pair < 34; pair++) {
     if (counts[pair] < 2) continue;
@@ -58,12 +78,12 @@ export function scoreHand(
     for (const split of splits(counts)) {
       const sets = [...melds, ...split];
       const y = [...common];
-      if (sets.every((m) => m.type !== 'chow')) y.push(['allPungs', 3]);
+      if (sets.every((m) => m.type !== 'chow')) y.push('allPungs');
       for (const m of sets) {
         if (m.type === 'chow') continue;
-        if (m.tile >= 31) y.push([(['redDragon', 'greenDragon', 'whiteDragon'] as const)[m.tile - 31], 1]);
-        if (m.tile === 27 + ctx.seatWind) y.push(['seatWind', 1]);
-        if (m.tile === 27 + ctx.roundWind) y.push(['roundWind', 1]);
+        if (m.tile >= 31) y.push((['redDragon', 'greenDragon', 'whiteDragon'] as const)[m.tile - 31]);
+        if (m.tile === 27 + ctx.seatWind) y.push('seatWind');
+        if (m.tile === 27 + ctx.roundWind) y.push('roundWind');
       }
       readings.push(y);
     }
@@ -72,7 +92,7 @@ export function scoreHand(
 
   let best: Win | null = null;
   for (const r of readings) {
-    const faan = r.reduce((s, [, f]) => s + f, 0);
+    const faan = r.reduce((sum, id) => sum + FAAN[id], 0);
     if (!best || faan > best.faan) best = { faan, yaku: r };
   }
   return best;
@@ -82,7 +102,7 @@ export function scoreHand(
 export function payments(winner: number, from: number | null, faan: number): number[] {
   const unit = 2 ** Math.min(faan, 10);
   const delta = [0, 0, 0, 0];
-  for (let i = 0; i < 4; i++) {
+  for (const i of SEATS) {
     if (i === winner || (from !== null && i !== from)) continue;
     const pay = from === null ? unit : unit * 2;
     delta[i] -= pay;

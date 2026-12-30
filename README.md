@@ -52,7 +52,7 @@ The code follows Domain-Driven Design; dependencies point inward. Terms are defi
 ```
 src/domain/          Table and Deal aggregates, tiles, scoring, bot (no dependencies)
 src/application/     host and guest use cases, protocol and transport port
-src/infrastructure/  PeerJS adapter, camera and microphone
+src/infrastructure/  PeerJS rooms and table list, camera and microphone
 src/ui/              React interface
 ```
 

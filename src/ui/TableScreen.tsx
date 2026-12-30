@@ -1,0 +1,131 @@
+// One visit to a table: connection state, header controls, then the waiting room or the board.
+import { useEffect, useState } from 'react';
+import { useMedia } from '../infrastructure/media.ts';
+import type { RoomConfig } from '../infrastructure/peerRoom.ts';
+import { findOpenTable } from '../infrastructure/tableList.ts';
+import { Board } from './Board.tsx';
+import { useT } from './i18n.ts';
+import { SettingsBar, type Settings } from './settings.tsx';
+import { useRoom } from './useRoom.ts';
+import { Waiting } from './Waiting.tsx';
+
+const MERGE_CHECK_MS = 12_000;
+
+/** Two quick-match players can open two tables at once. The one with the higher code moves to the lower. */
+function useMergeQuickTables(active: boolean, code: string, moveTo: (code: string) => void) {
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    const id = setInterval(async () => {
+      const other = await findOpenTable(code);
+      if (live && other) moveTo(other.code);
+    }, MERGE_CHECK_MS);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, [active, code]);
+}
+
+type Props = { config: RoomConfig; settings: Settings; onEnter: (c: RoomConfig) => void; onLeave: () => void };
+
+export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
+  const t = useT();
+  const room = useRoom(config);
+  const { snapshot, code } = room;
+  const solo = config.mode === 'solo';
+  const isHost = config.mode !== 'join';
+  const quick = config.mode !== 'solo' && !!config.quick;
+  const media = useMedia(room.peer, snapshot?.players.flatMap((p) => p.peerId ?? []) ?? []);
+  // Report what is really capturing, so others never wait on a denied device.
+  const audio = !!media.local?.getAudioTracks().length;
+  const video = !!media.local?.getVideoTracks().length;
+  useEffect(() => room.setMedia(audio, video), [audio, video, !!snapshot]);
+
+  const alone = !snapshot?.view && snapshot?.players.filter((p) => p.human).length === 1;
+  useMergeQuickTables(isHost && quick && !!code && alone, code, (other) =>
+    onEnter({ mode: 'join', name: config.name, code: other, password: '', quick: true }),
+  );
+
+  if (room.error || !snapshot) {
+    return (
+      <main className="lobby">
+        <p role="status">{room.error ? t.errors[room.error] : t.connecting}</p>
+        {room.error === 'password' && config.mode === 'join' ? (
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onEnter({ ...config, password: String(new FormData(e.currentTarget).get('password')) });
+            }}
+          >
+            <label>
+              {t.enterPassword}
+              <input name="password" type="password" autoFocus required />
+            </label>
+            <button>{t.join}</button>
+          </form>
+        ) : (
+          room.error && <button onClick={() => onEnter({ ...config })}>{t.tryAgain}</button>
+        )}
+        <button onClick={onLeave}>{t.back}</button>
+      </main>
+    );
+  }
+
+  return (
+    <div className="game">
+      <header>
+        <strong>{t.table(code)}</strong>
+        {!solo && <CopyInvite code={code} />}
+        <span className="spacer" />
+        {!solo && (
+          <>
+            <button aria-pressed={media.wanted.audio} onClick={() => media.toggle('audio')}>
+              🎙 {t.mic(media.wanted.audio)}
+            </button>
+            <button aria-pressed={media.wanted.video} onClick={() => media.toggle('video')}>
+              📷 {t.camera(media.wanted.video)}
+            </button>
+          </>
+        )}
+        <SettingsBar {...settings} />
+        <button
+          onClick={() => {
+            if (!isHost || solo || confirm(t.confirmLeave)) onLeave();
+          }}
+        >
+          {t.leave}
+        </button>
+      </header>
+      {media.error && (
+        <p className="warn">
+          {t.deviceError[media.error.device]} ({media.error.name})
+        </p>
+      )}
+      {snapshot.view ? (
+        <Board room={room} media={media} isHost={isHost} />
+      ) : (
+        <Waiting room={room} media={media} isHost={isHost} quick={quick} />
+      )}
+    </div>
+  );
+}
+
+function CopyInvite({ code }: { code: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const link = `${location.origin}${location.pathname}?room=${code}`;
+  return (
+    <button
+      onClick={() =>
+        navigator.clipboard.writeText(link).then(
+          () => setCopied(true),
+          () => prompt(t.copyInvite, link),
+        )
+      }
+    >
+      {copied ? `${t.copied} ✓` : t.copyInvite}
+    </button>
+  );
+}

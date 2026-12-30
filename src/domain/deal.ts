@@ -1,6 +1,7 @@
 // Aggregate root: one deal, from the wall to the result. All changes go through `apply`.
-import { payments, scoreHand, type Meld, type Score } from './scoring.ts';
-import { countOf, isSuit, rank, shuffledWall, sortTiles, type Tile } from './tiles.ts';
+import { payments, scoreHand, type Meld, type Yaku } from './scoring.ts';
+import { SEATS, seatAfter } from './seats.ts';
+import { countOf, isSuit, rank, run, shuffledWall, sortTiles, type Tile } from './tiles.ts';
 
 export type Action =
   | { type: 'discard'; tile: Tile }
@@ -12,7 +13,7 @@ export type Action =
 
 export type Result =
   | { winner: null }
-  | { winner: number; from: number | null; faan: number; yaku: Score[]; hand: Tile[]; delta: number[] };
+  | { winner: number; from: number | null; faan: number; yaku: Yaku[]; hand: Tile[]; delta: number[] };
 
 export type Deal = {
   wall: Tile[];
@@ -34,7 +35,7 @@ function remove(hand: Tile[], tile: Tile, n = 1) {
   for (; n > 0; n--) hand.splice(hand.indexOf(tile), 1);
 }
 
-export const seatWind = (s: Deal, seat: number) => (seat - s.dealer + 4) % 4;
+const seatWind = (s: Deal, seat: number) => (seat - s.dealer + SEATS.length) % SEATS.length;
 
 const win = (s: Deal, seat: number, tile: Tile | null) =>
   scoreHand(tile === null ? s.hands[seat] : [...s.hands[seat], tile], s.melds[seat], {
@@ -44,7 +45,7 @@ const win = (s: Deal, seat: number, tile: Tile | null) =>
   });
 
 export function deal(dealer = 0, round = 0, scores = [0, 0, 0, 0], wall = shuffledWall()): Deal {
-  const hands = [0, 1, 2, 3].map(() => sortTiles(wall.splice(0, 13)));
+  const hands = SEATS.map(() => sortTiles(wall.splice(0, 13)));
   const s: Deal = {
     wall, hands, scores, dealer, round,
     melds: [[], [], [], []],
@@ -59,7 +60,7 @@ export function deal(dealer = 0, round = 0, scores = [0, 0, 0, 0], wall = shuffl
 export function nextDeal(s: Deal): Deal {
   const r = s.result!;
   const keep = r.winner === null || r.winner === s.dealer;
-  const dealer = keep ? s.dealer : (s.dealer + 1) % 4;
+  const dealer = keep ? s.dealer : seatAfter(s.dealer);
   const round = !keep && dealer === 0 ? (s.round + 1) % 4 : s.round;
   return deal(dealer, round, s.scores);
 }
@@ -97,10 +98,10 @@ export function legalActions(s: Deal, seat: number): Action[] {
     if (win(s, seat, t)) out.push({ type: 'hu' });
     if (countOf(hand, t) === 3 && s.wall.length) out.push({ type: 'kong', tile: t });
     if (countOf(hand, t) >= 2) out.push({ type: 'pung' });
-    if (seat === (s.last.seat + 1) % 4 && isSuit(t)) {
+    if (seat === seatAfter(s.last.seat) && isSuit(t)) {
       for (let low = t - 2; low <= t; low++) {
         if (low < 0 || Math.floor(low / 9) !== Math.floor(t / 9) || rank(low) > 6) continue;
-        if ([low, low + 1, low + 2].every((x) => x === t || hand.includes(x))) out.push({ type: 'chow', tile: low });
+        if (run(low).every((x) => x === t || hand.includes(x))) out.push({ type: 'chow', tile: low });
       }
     }
     if (out.length) out.push({ type: 'pass' });
@@ -124,9 +125,9 @@ function finish(s: Deal, winner: number, from: number | null, tile: Tile | null)
 
 /** Resolve a discard once every player who could claim it has answered. */
 function resolve(s: Deal) {
-  if ([0, 1, 2, 3].some((i) => legalActions(s, i).length)) return;
+  if (SEATS.some((i) => legalActions(s, i).length)) return;
   const { seat: from, tile } = s.last!;
-  const order = [1, 2, 3].map((d) => (from + d) % 4);
+  const order = [1, 2, 3].map((d) => seatAfter(from, d));
   const pick = (type: Action['type']) => order.find((i) => s.claims[i]?.type === type);
   const claims = s.claims;
   const hu = pick('hu');
@@ -138,7 +139,7 @@ function resolve(s: Deal) {
   s.last = null;
   const seat = set ?? chow;
   if (seat === undefined) {
-    s.turn = (from + 1) % 4;
+    s.turn = seatAfter(from);
     return draw(s);
   }
   const claim = claims[seat]!;
@@ -147,7 +148,7 @@ function resolve(s: Deal) {
   s.drawn = null;
   s.phase = 'discard';
   if (claim.type === 'chow') {
-    for (const x of [claim.tile, claim.tile + 1, claim.tile + 2]) if (x !== tile) remove(s.hands[seat], x);
+    for (const x of run(claim.tile)) if (x !== tile) remove(s.hands[seat], x);
     s.melds[seat].push({ type: 'chow', tile: claim.tile });
   } else if (claim.type === 'pung') {
     remove(s.hands[seat], tile, 2);
@@ -194,7 +195,6 @@ export function apply(s: Deal, seat: number, a: Action): boolean {
 export function viewFor(s: Deal, seat: number) {
   const r = s.result;
   return {
-    seat,
     hand: s.hands[seat],
     handSizes: s.hands.map((h) => h.length),
     melds: s.melds.map((ms, i) =>

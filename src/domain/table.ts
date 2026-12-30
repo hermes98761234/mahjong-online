@@ -1,6 +1,7 @@
 // Aggregate root: four seats and the deals played at them. Knows nothing about networks or timers.
 import { botAction } from './bot.ts';
 import { apply, deal, legalActions, nextDeal, type Action, type Deal } from './deal.ts';
+import { SEATS } from './seats.ts';
 
 /** A person holding a seat. `token` proves it is the same person when they come back. */
 export type Occupant = { name: string; token: string; present: boolean; audio: boolean; video: boolean };
@@ -9,8 +10,6 @@ export type Table = { seats: (Occupant | null)[]; deal: Deal | null; password: s
 export type Player = { name: string | null; human: boolean; audio: boolean; video: boolean };
 /** What an outsider may know about a table. Never includes the password. */
 export type Summary = { host: string; humans: number; locked: boolean; started: boolean };
-
-const SEATS = [0, 1, 2, 3];
 
 const occupant = (name: string, token: string): Occupant => ({
   name: name.slice(0, 16) || 'Guest',
@@ -69,7 +68,7 @@ export function startDeal(table: Table): boolean {
 
 export const act = (table: Table, seat: number, action: Action) => !!table.deal && apply(table.deal, seat, action);
 
-export const isHuman = (table: Table, seat: number) => !!table.seats[seat]?.present;
+const isHuman = (table: Table, seat: number) => !!table.seats[seat]?.present;
 
 /** Who the table is waiting on. Bots move first; humans are only timed once no bot can move. */
 export function pending(table: Table): { seats: number[]; bots: boolean } {

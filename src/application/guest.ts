@@ -15,7 +15,6 @@ export function guestSession(
       media = { audio, video };
       link?.send({ type: 'media', ...media });
     },
-    start() {},
   };
 
   return {

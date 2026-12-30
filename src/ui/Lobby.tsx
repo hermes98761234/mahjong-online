@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listTables, type ListedTable, type RoomConfig } from '../infrastructure/peerRoom.ts';
+import { SEATS } from '../domain/seats.ts';
+import type { RoomConfig } from '../infrastructure/peerRoom.ts';
+import { findOpenTable, listTables, type ListedTable } from '../infrastructure/tableList.ts';
 import { useT } from './i18n.ts';
 import { SettingsBar, type Settings } from './settings.tsx';
 
@@ -31,7 +33,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
 
   const quickMatch = async () => {
     setBusy(true);
-    const open = (await listTables()).find((x) => !x.locked && !x.started && x.humans < 4);
+    const open = await findOpenTable();
     if (open) join(open.code, true);
     else onEnter({ mode: 'host', name: me(), listed: true, password: '', quick: true });
   };
@@ -83,7 +85,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
                   {t.seats(x.humans)} · {x.started ? t.inPlay : t.waiting}
                 </small>
               </span>
-              <button onClick={() => join(x.code)} disabled={x.humans >= 4}>
+              <button onClick={() => join(x.code)} disabled={x.humans >= SEATS.length}>
                 {t.join}
               </button>
             </li>

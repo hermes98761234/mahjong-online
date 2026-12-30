@@ -1,5 +1,6 @@
 // Language, theme and the help page. Kept in the browser.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { FAAN, type Yaku } from '../domain/scoring.ts';
 import { DICTS, I18n, LANG_NAMES, useT, type Lang } from './i18n.ts';
 
 type Theme = 'auto' | 'light' | 'dark';
@@ -47,14 +48,10 @@ export function SettingsBar({ lang, theme, setLang, setTheme }: Settings) {
   );
 }
 
-const FAAN = [
-  [1, ['selfDraw', 'concealed', 'redDragon', 'greenDragon', 'whiteDragon', 'seatWind', 'roundWind']],
-  [3, ['allPungs', 'halfFlush']],
-  [4, ['sevenPairs']],
-  [7, ['fullFlush']],
-  [10, ['allHonors']],
-  [13, ['orphans']],
-] as const;
+// [faan, patterns worth that much], cheapest first.
+const BY_VALUE = [...new Set(Object.values(FAAN))]
+  .sort((a, b) => a - b)
+  .map((faan) => [faan, (Object.keys(FAAN) as Yaku[]).filter((id) => FAAN[id] === faan)] as const);
 
 /** A native dialog, so help opens over a running game. `#help` in the address opens it too. */
 function Help() {
@@ -86,7 +83,7 @@ function Help() {
         <h3>{t.faanTitle}</h3>
         <table>
           <tbody>
-            {FAAN.map(([faan, ids]) => (
+            {BY_VALUE.map(([faan, ids]) => (
               <tr key={faan}>
                 <th>{faan}</th>
                 <td>{ids.map((id) => t.yaku[id]).join(', ')}</td>
