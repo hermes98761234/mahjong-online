@@ -6,7 +6,9 @@ import { CardEditor, GameSelect, useGame } from './cards.tsx';
 import { useT } from './i18n.ts';
 import { Help, SettingsBar, type Settings } from './settings.tsx';
 
-export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: RoomConfig) => void }) {
+type Props = { settings: Settings; onEnter: (c: RoomConfig) => void; onSolitaire: () => void };
+
+export function Lobby({ settings, onEnter, onSolitaire }: Props) {
   const t = useT();
   const [name, setName] = useState(localStorage.getItem('mj-name') ?? '');
   const [code, setCode] = useState('');
@@ -65,6 +67,10 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
       <button className="big" onClick={() => onEnter({ mode: 'solo', name: me(), card })}>
         {t.playBots}
         <small>{t.playBotsHint}</small>
+      </button>
+      <button className="big" onClick={onSolitaire}>
+        {t.solitaire}
+        <small>{t.solitaireHint}</small>
       </button>
 
       <section className="card">

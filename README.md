@@ -8,6 +8,8 @@ Four-player mahjong in the browser, with live voice, video and chat. No game ser
 
 ## Ways to play
 
+**Solitaire** (one player): take matching free tiles off the turtle-shaped pile, with hint, undo and shuffle. Every new deal can be finished.
+
 | Mode | What happens |
 |---|---|
 | **Quick match** | Sits you with other people who are waiting. The game starts 15 s after the second player arrives. |

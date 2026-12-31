@@ -320,3 +320,14 @@ header > .ctl::after { left: 0; translate: 0; }
 .cardline .suit-b { color: #17763f; }
 .cardline .suit-c { color: #b3261e; }
 .calls .quint, .calls .swap { background: #0f6b5c; color: #fff; }
+
+.solitaire { display: flex; flex-direction: column; gap: .5rem; padding: .5rem; height: 100dvh; box-sizing: border-box; }
+.solitaire header { flex-wrap: wrap; }
+.pile { flex: 1; min-height: 0; container-type: size; display: grid; place-items: safe center; overflow: auto; }
+/* A tile is 2 of 30 units wide and 1.38 times as high; the turtle is 8 tiles high plus its stack. */
+.layout { --tw: calc(min(100cqw / 15.6, 100cqh / 11.6) * var(--scale, 1)); --lift: calc(var(--tw) * .12); position: relative; width: calc(var(--tw) * 15); height: calc(var(--tw) * 11.04); margin-top: calc(var(--lift) * 4); }
+.spot { position: absolute; }
+.spot .tile { box-shadow: calc(var(--lift) * -1) var(--lift) 0 #8f8363; border: 1px solid #b9ad8b; }
+.spot.blocked .tile { filter: brightness(.72); }
+.spot button.tile:not([aria-disabled='true']):hover, .spot .tile.selected, .spot button.tile.selected:hover { transform: none; }
+@container (max-width: 34rem) { .spot .tile small { display: none; } }

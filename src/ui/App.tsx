@@ -4,6 +4,7 @@ import { useFocusControls } from './focus.ts';
 import { useT } from './i18n.ts';
 import { Lobby } from './Lobby.tsx';
 import { SettingsProvider, type Settings } from './settings.tsx';
+import { Solitaire } from './Solitaire.tsx';
 import { TableScreen } from './TableScreen.tsx';
 
 export default function App() {
@@ -19,14 +20,16 @@ function Screens({ settings }: { settings: Settings }) {
     const name = localStorage.getItem('mj-name') || t.player;
     return code ? { config: { mode: 'join', name, code, password: '' }, id: 0 } : null;
   });
+  const [alone, setAlone] = useState(false);
   const enter = (config: RoomConfig) => setSession((s) => ({ config, id: (s?.id ?? 0) + 1 }));
   const leave = () => {
     history.replaceState(null, '', location.pathname);
     setSession(null);
   };
+  if (alone) return <Solitaire settings={settings} onLeave={() => setAlone(false)} />;
   return session ? (
     <TableScreen key={session.id} config={session.config} settings={settings} onEnter={enter} onLeave={leave} />
   ) : (
-    <Lobby settings={settings} onEnter={enter} />
+    <Lobby settings={settings} onEnter={enter} onSolitaire={() => setAlone(true)} />
   );
 }
