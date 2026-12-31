@@ -144,6 +144,7 @@ function CopyInvite({ code }: { code: string }) {
   const link = `${location.origin}${location.pathname}?room=${code}`;
   return (
     <button
+      aria-label={t.copyInvite}
       onClick={() =>
         navigator.clipboard.writeText(link).then(
           () => setCopied(true),
@@ -151,7 +152,7 @@ function CopyInvite({ code }: { code: string }) {
         )
       }
     >
-      {copied ? `${t.copied} ✓` : t.copyInvite}
+      {copied ? '✓' : '🔗'} <span className="label">{copied ? t.copied : t.copyInvite}</span>
     </button>
   );
 }

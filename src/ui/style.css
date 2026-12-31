@@ -123,7 +123,7 @@ button.tile[aria-disabled='true'] { cursor: default; }
 
 .result { position: fixed; inset: 3.75rem 0 .5rem; margin: auto; height: fit-content; z-index: 2; width: min(44rem, 94vw); max-height: calc(100dvh - 4.25rem); overflow: auto; text-align: center; color: var(--text); background: var(--solid); border: 2px solid var(--gold); border-radius: 1rem; padding: 1rem; box-shadow: 0 1rem 4rem #000a; }
 .result .hand { --tw: min(2.6rem, 5.5vw); }
-.result .melds { justify-content: center; margin-top: .6rem; --tw: min(2.6rem, 5.5vw); }
+.result .melds { justify-content: center; margin-top: .6rem; --tw: min(2.6rem, 8vw); }
 .result ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
 .result button { margin: 0 .25rem; }
 .result.peek { inset: auto .5rem .5rem auto; margin: 0; width: auto; }
@@ -143,8 +143,8 @@ button.tile[aria-disabled='true'] { cursor: default; }
   .seat .backs .tile { display: none; }
 }
 
-/* A phone on its side: every row gets smaller so that nothing hides behind the hand. */
-@media (orientation: landscape) and (max-height: 32rem) {
+/* A short screen (a small phone, or a phone on its side): every row gets smaller so that nothing hides behind the hand. */
+@media (orientation: landscape) and (max-height: 32rem), (orientation: portrait) and (max-height: 44rem) {
   .game, .board { gap: .25rem; }
   .avatar { width: 2.75rem; height: 2rem; font-size: 1rem; }
   .seat { padding: .25rem; gap: .15rem; font-size: .9rem; line-height: 1.2; }
@@ -154,8 +154,12 @@ button.tile[aria-disabled='true'] { cursor: default; }
   .seat.pos0, .seat.pos2 { flex-flow: row wrap; align-items: center; column-gap: .6rem; }
   .pond { min-height: 0; }
   .timer { font-size: 1.1rem; }
-  .mine { padding-bottom: .4rem; --tw: min(2.6rem, calc((100vw - 5rem) / 14.5)); }
+  .mine { padding-bottom: .4rem; }
   .hand { padding-top: .4rem; }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .mine { --tw: min(2.6rem, calc((100vw - 5rem) / 14.5)); }
 }
 
 /* Very short, such as a phone at 200% zoom. */
