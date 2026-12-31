@@ -23,8 +23,10 @@ export type Summary = { host: string; humans: number; locked: boolean; started: 
 const CHAT_KEPT = 50;
 const CHAT_LENGTH = 300;
 
+const cleanName = (name: string) => name.trim().slice(0, 16);
+
 const occupant = (name: string, token: string): Occupant => ({
-  name: name.slice(0, 16) || 'Guest',
+  name: cleanName(name) || 'Guest',
   token,
   present: true,
   audio: false,
@@ -66,6 +68,15 @@ export function leave(table: Table, seat: number) {
   if (seat === 0) return;
   if (table.deal) table.seats[seat]!.present = false;
   else table.seats[seat] = null;
+}
+
+/** Returns false if nothing changes. */
+export function rename(table: Table, seat: number, name: string): boolean {
+  const o = table.seats[seat];
+  const clean = cleanName(name);
+  if (!o || !clean || clean === o.name) return false;
+  o.name = clean;
+  return true;
 }
 
 export function setDevices(table: Table, seat: number, audio: boolean, video: boolean) {

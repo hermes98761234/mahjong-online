@@ -88,3 +88,21 @@ test('chat reaches everyone, is trimmed and rate limited, and does not restart t
   assert.deepEqual(chat.messages, [{ id: 1, seat: 1, name: 'Ann', ai: false, text: 'hi' }]);
   host.close();
 });
+
+test('a guest may rename themselves, within the limits', () => {
+  const inbox: ToGuest[] = [];
+  const link: Link = { peerId: 'g', send: (m) => inbox.push(m as ToGuest) };
+  const host = hostSession({ name: 'Host', token: 'h', peerId: 'p' }, () => {});
+  host.received(link, { type: 'hello', name: 'Ann', token: 'a' });
+  const name = () => {
+    const last = inbox.findLast((m) => m.type === 'sync')!;
+    return last.type === 'sync' && last.players[1].name;
+  };
+  host.received(link, { type: 'rename', name: '  Anna  ' });
+  assert.equal(name(), 'Anna');
+  const before = inbox.length;
+  for (const junk of ['   ', 'Anna', undefined]) host.received(link, { type: 'rename', name: junk });
+  assert.equal(inbox.length, before);
+  host.received(link, { type: 'rename', name: 'y'.repeat(99) });
+  assert.equal(name(), 'y'.repeat(16));
+});

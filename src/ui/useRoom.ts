@@ -35,6 +35,7 @@ export function useRoom(config: RoomConfig): Room {
     error,
     chat,
     say: (text) => session.current?.say(text),
+    rename: (name) => session.current?.rename(name),
     // A guest has no sayAsAi() or start(), and the interface offers them to the host only.
     sayAsAi: (seat, text) => session.current && 'sayAsAi' in session.current && session.current.sayAsAi(seat, text),
     act: (action) => session.current?.act(action),

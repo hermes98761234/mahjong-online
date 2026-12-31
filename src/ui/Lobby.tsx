@@ -8,7 +8,7 @@ import { Help, SettingsBar, type Settings } from './settings.tsx';
 export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: RoomConfig) => void }) {
   const t = useT();
   const [name, setName] = useState(localStorage.getItem('mj-name') ?? '');
-  const [code, setCode] = useState(new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '');
+  const [code, setCode] = useState('');
   const [listed, setListed] = useState(true);
   const [password, setPassword] = useState('');
   const [tables, setTables] = useState<ListedTable[] | null>(null); // null while searching
@@ -114,7 +114,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
         </form>
       </details>
 
-      <details className="card" open={!!code || undefined}>
+      <details className="card">
         <summary>{t.joinByCode}</summary>
         <form
           className="row"

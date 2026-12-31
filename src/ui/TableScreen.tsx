@@ -4,10 +4,11 @@ import { useMedia } from '../infrastructure/media.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable } from '../infrastructure/tableList.ts';
 import { Board } from './Board.tsx';
-import { Chat } from './Chat.tsx';
 import { Control } from './Control.tsx';
+import { useGameLog } from './GameLog.tsx';
 import { useT } from './i18n.ts';
 import { Help, SettingsBar, type Settings } from './settings.tsx';
+import { SidePanel, type Tab } from './SidePanel.tsx';
 import { useAi } from './useAi.ts';
 import { useRoom } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
@@ -36,16 +37,18 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
   const t = useT();
   const room = useRoom(config);
   const ai = useAi(room, settings.lang);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('table');
   const [readId, setReadId] = useState(0);
-  const chatButton = useRef<HTMLButtonElement>(null);
-  const closeChat = () => {
-    setChatOpen(false);
-    chatButton.current?.focus();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButton.current?.focus();
   };
   const lastId = room.chat.at(-1)?.id ?? 0;
-  if (chatOpen && readId !== lastId) setReadId(lastId);
+  if (menuOpen && tab === 'chat' && readId !== lastId) setReadId(lastId);
   const unread = room.chat.filter((m) => m.id > readId).length;
+  const log = useGameLog(room.snapshot);
   const { snapshot, code } = room;
   const solo = config.mode === 'solo';
   const isHost = config.mode !== 'join';
@@ -108,12 +111,22 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
                 />
               );
             })}
-          <Control ref={chatButton} icon="chat" label={t.chat} aria-pressed={chatOpen} onClick={() => setChatOpen((o) => !o)}>
+          <Control
+            ref={menuButton}
+            icon="panel"
+            label={t.menu}
+            aria-pressed={menuOpen}
+            onClick={() => {
+              if (!menuOpen && unread) setTab('chat'); // what is waiting comes first
+              setMenuOpen((o) => !o);
+            }}
+          >
             {unread > 0 && <span className="badge">{unread}</span>}
           </Control>
           <Help />
           <Control icon="settings" label={t.settings} popoverTarget="menu" />
           <div id="menu" popover="auto">
+            <NameForm name={snapshot.players[snapshot.seat].name ?? ''} onName={room.rename} />
             <SettingsBar {...settings} />
           </div>
           <Control
@@ -131,13 +144,39 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
           {t.deviceError[media.error.device]} ({media.error.name})
         </p>
       )}
-      <Chat open={chatOpen} room={room} ai={ai} isHost={isHost} onClose={closeChat} />
+      <SidePanel open={menuOpen} tab={tab} onTab={setTab} onClose={closeMenu} unread={unread} log={log} room={room} ai={ai} isHost={isHost} />
       {snapshot.view ? (
         <Board room={room} media={media} isHost={isHost} />
       ) : (
         <Waiting room={room} media={media} isHost={isHost} quick={quick} />
       )}
     </div>
+  );
+}
+
+/** Saved on Enter, on the tick and on leaving the field. */
+function NameForm({ name, onName }: { name: string; onName: (name: string) => void }) {
+  const t = useT();
+  const save = (input: HTMLInputElement) => {
+    const next = input.value.trim();
+    if (!next) return void (input.value = name);
+    localStorage.setItem('mj-name', next);
+    onName(next);
+  };
+  return (
+    <form
+      className="rename"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(e.currentTarget.elements.namedItem('nick') as HTMLInputElement);
+      }}
+    >
+      <label>
+        {t.yourName}
+        <input key={name} name="nick" defaultValue={name} maxLength={16} autoComplete="off" onBlur={(e) => save(e.currentTarget)} />
+      </label>
+      <Control icon="done" label={t.save} />
+    </form>
   );
 }
 

@@ -117,6 +117,8 @@ export function hostSession(
       return talk(seat, String(msg.text ?? ''));
     } else if (msg?.type === 'action' && seat !== undefined) {
       if (!msg.action || !tables.act(table, seat, msg.action)) return;
+    } else if (msg?.type === 'rename' && seat !== undefined) {
+      if (!tables.rename(table, seat, String(msg.name ?? ''))) return;
     } else if (msg?.type === 'media' && seat !== undefined) {
       tables.setDevices(table, seat, !!msg.audio, !!msg.video);
     } else return;
@@ -131,6 +133,7 @@ export function hostSession(
     },
     start: () => tables.startDeal(table) && sync(),
     say: (text) => talk(0, text),
+    rename: (name) => tables.rename(table, 0, name) && sync(),
     sayAsAi: (seat, text) => chat(seat, text, true),
   };
 

@@ -1,29 +1,23 @@
-// Table chat in a panel that slides in from the right. The host of a Chrome browser can also add the AI companion here.
-import { useEffect, useRef } from 'react';
+// The "Chat" tab. The host of a Chrome browser can also add the AI companion here.
+import { useEffect, useRef, type RefObject } from 'react';
 import { Control } from './Control.tsx';
 import { useT } from './i18n.ts';
 import { nameOf } from './players.tsx';
 import type { Ai } from './useAi.ts';
 import type { Room } from './useRoom.ts';
 
-type Props = { open: boolean; room: Room; ai: Ai; isHost: boolean; onClose: () => void };
+type Props = { hidden: boolean; input: RefObject<HTMLInputElement | null>; room: Room; ai: Ai; isHost: boolean };
 
-export function Chat({ open, room, ai, isHost, onClose }: Props) {
+export function Chat({ hidden, input, room, ai, isHost }: Props) {
   const t = useT();
   const log = useRef<HTMLUListElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const { players, seat } = room.snapshot!;
   useEffect(() => {
     log.current!.scrollTop = log.current!.scrollHeight;
-  }, [room.chat, open]);
-  useEffect(() => void (open && input.current!.focus()), [open]);
+  }, [room.chat, hidden]);
 
   return (
-    <aside className={`chat ${open ? 'open' : ''}`} aria-label={t.chat} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div className="row">
-        <h2>{t.chatTitle}</h2>
-        <Control icon="close" label={t.close} onClick={onClose} />
-      </div>
+    <div className="chat" hidden={hidden}>
       {isHost && ai.supported && (
         <>
           <label className="switch">
@@ -48,14 +42,14 @@ export function Chat({ open, room, ai, isHost, onClose }: Props) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const input = e.currentTarget.elements.namedItem('text') as HTMLInputElement;
-          if (input.value.trim()) room.say(input.value);
-          input.value = '';
+          const box = input.current!;
+          if (box.value.trim()) room.say(box.value);
+          box.value = '';
         }}
       >
         <input ref={input} name="text" maxLength={300} autoComplete="off" aria-label={t.message} placeholder={t.message} />
         <Control icon="send" label={t.send} />
       </form>
-    </aside>
+    </div>
   );
 }

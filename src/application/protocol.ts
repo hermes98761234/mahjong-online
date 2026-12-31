@@ -11,7 +11,8 @@ export type ToHost =
   | { type: 'info' } // ask about a table without sitting down
   | { type: 'action'; action: Action }
   | { type: 'media'; audio: boolean; video: boolean }
-  | { type: 'chat'; text: string };
+  | { type: 'chat'; text: string }
+  | { type: 'rename'; name: string };
 export type Denial = 'full' | 'password';
 export type ToGuest =
   | ({ type: 'sync' } & Snapshot)
@@ -27,6 +28,7 @@ export type Session = {
   act: (action: Action) => void;
   setMedia: (audio: boolean, video: boolean) => void;
   say: (text: string) => void;
+  rename: (name: string) => void;
 };
 /** Only the host can deal, and only the host's AI can speak for a bot. */
 export type HostSession = Session & { start: () => void; sayAsAi: (seat: number | null, text: string) => void };

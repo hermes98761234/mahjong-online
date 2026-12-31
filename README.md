@@ -14,7 +14,7 @@ Four-player mahjong in the browser, with live voice, video and chat. No game ser
 | **Play with bots** | You against three bots, with no time limit and no network connection. |
 | **Open tables** | Pick a listed table. A lock means it needs a password. |
 | **Create a table** | Choose whether it is listed, and set an optional password. |
-| **Join with a code** | Or open the invite link a friend sends you. |
+| **Join with a code** | Or open the invite link a friend sends you: it sits you down at once. You can change your name in Settings, also during a game. |
 
 Microphone and camera are off until you turn them on. Tap a tile once to select it, again to discard it.
 
@@ -36,11 +36,14 @@ bigger; at the larger sizes the page scrolls. You can play with a mouse, touch, 
 Turn, newest discard and device state are shown by shape or text as well as colour, and a test keeps text and
 control outlines above the contrast minimums in both themes.
 
-## Chat and AI
+## Table menu, chat and AI
+
+The menu button opens a panel from the right with three tabs: **Table** (round, prevailing wind, dealer and scores),
+**Game log** (turns, discards, claims and wins since you sat down) and **Chat**.
 
 Everyone at a table can chat. A host who uses Chrome with the built-in
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano) can switch on an **AI chat player**
-in the chat panel. It greets the table, replies to messages and comments on wins, speaking as one of the bots.
+in the Chat tab. It greets the table, replies to messages and comments on wins, speaking as one of the bots.
 Its messages are marked **AI**.
 
 - The model runs on the host's computer. Chrome downloads it once, and needs a capable desktop machine.
