@@ -15,6 +15,10 @@ export const run = (low: Tile) => [low, low + 1, low + 2];
 
 export const shuffledWall = (random = Math.random) => shuffle(Array.from({ length: 136 }, (_, i) => i >> 2), random);
 
+/** 136 tiles and eight flowers. */
+export const flowerWall = (random = Math.random) =>
+  shuffle([...Array.from({ length: 136 }, (_, i) => i >> 2), ...Array<Tile>(8).fill(FLOWER)], random);
+
 /** 136 tiles, eight flowers and eight jokers. */
 export const americanWall = (random = Math.random) =>
   shuffle([...Array.from({ length: 136 }, (_, i) => i >> 2), ...Array<Tile>(8).fill(FLOWER), ...Array<Tile>(8).fill(JOKER)], random);

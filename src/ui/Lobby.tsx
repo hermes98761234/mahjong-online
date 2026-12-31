@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { kindOf } from '../domain/deal.ts';
 import { SEATS } from '../domain/seats.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable, listTables, type ListedTable } from '../infrastructure/tableList.ts';
@@ -18,7 +19,7 @@ export function Lobby({ settings, onEnter, onSolitaire }: Props) {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const games = useGame();
-  const { card } = games;
+  const { rules } = games;
 
   const me = () => {
     const clean = name.trim() || t.player;
@@ -38,9 +39,9 @@ export function Lobby({ settings, onEnter, onSolitaire }: Props) {
 
   const quickMatch = async () => {
     setBusy(true);
-    const open = await findOpenTable(!!card);
+    const open = await findOpenTable(kindOf(rules));
     if (open) join(open.code, true);
-    else onEnter({ mode: 'host', name: me(), listed: true, password: '', quick: true, card });
+    else onEnter({ mode: 'host', name: me(), listed: true, password: '', quick: true, game: rules });
   };
 
   return (
@@ -64,7 +65,7 @@ export function Lobby({ settings, onEnter, onSolitaire }: Props) {
         {busy ? t.searching : t.quickMatch}
         <small>{t.quickMatchHint}</small>
       </button>
-      <button className="big" onClick={() => onEnter({ mode: 'solo', name: me(), card })}>
+      <button className="big" onClick={() => onEnter({ mode: 'solo', name: me(), game: rules })}>
         {t.playBots}
         <small>{t.playBotsHint}</small>
       </button>
@@ -94,7 +95,7 @@ export function Lobby({ settings, onEnter, onSolitaire }: Props) {
                   {x.host}
                 </b>
                 <small>
-                  {x.american ? t.american : t.hongKong} · {t.seats(x.humans)} · {x.started ? t.inPlay : t.waiting}
+                  {t.kinds[x.kind]} · {t.seats(x.humans)} · {x.started ? t.inPlay : t.waiting}
                 </small>
               </span>
               <button onClick={() => join(x.code)} disabled={x.humans >= SEATS.length}>
@@ -110,7 +111,7 @@ export function Lobby({ settings, onEnter, onSolitaire }: Props) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onEnter({ mode: 'host', name: me(), listed, password, quick: false, card });
+            onEnter({ mode: 'host', name: me(), listed, password, quick: false, game: rules });
           }}
         >
           <label className="check">

@@ -27,7 +27,8 @@ type Props = {
 
 export function SidePanel({ open, tab, onTab, onClose, unread, log, room, ai, isHost }: Props) {
   const t = useT();
-  const card = room.snapshot!.card; // American tables only
+  const game = room.snapshot!.game;
+  const card = typeof game === 'object' ? game : undefined; // American tables only
   const active = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {

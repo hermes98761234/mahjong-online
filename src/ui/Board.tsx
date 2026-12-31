@@ -1,8 +1,8 @@
 // The table during a deal, and the result of the deal.
 import { useEffect, useRef, useState } from 'react';
 import { PASSES } from '../domain/american.ts';
-import type { Action } from '../domain/deal.ts';
-import { FAAN, meldTiles, type Meld } from '../domain/scoring.ts';
+import { kindOf, type Action } from '../domain/deal.ts';
+import { meldTiles, POINTS, type Meld } from '../domain/scoring.ts';
 import { SEATS, seatAfter } from '../domain/seats.ts';
 import { JOKER, rank } from '../domain/tiles.ts';
 import { CardLine } from './cards.tsx';
@@ -16,6 +16,7 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   const t = useT();
   const { players, seat, view, seconds } = room.snapshot!;
   const v = view!;
+  const kind = kindOf(room.snapshot!.game);
   const [picked, setPicked] = useState<number[]>([]); // indexes in hand
   useEffect(() => setPicked([]), [v.hand.join(), v.american?.step]);
   const board = useRef<HTMLElement>(null);
@@ -74,7 +75,7 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   const newest = (i: number, k: number) => (v.last?.seat === i && k === v.discards[i].length - 1 ? 'fresh' : '');
 
   return (
-    <main className="board" ref={board}>
+    <main className={`board ${v.hand.length > 14 ? 'long' : ''}`} ref={board}>
       {around.map(({ offset, i }) => {
         const p = players[i];
         const active = v.phase === 'discard' && v.turn === i;
@@ -94,6 +95,13 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             </div>
             <div className="melds">
               <Melds melds={v.melds[i]} />
+              {!!v.flowers?.[i].length && (
+                <span className="meld aside" role="group" aria-label={t.kinds.flowers} data-count={v.flowers[i].length}>
+                  {v.flowers[i].map((tile, k) => (
+                    <Tile key={k} t={tile} />
+                  ))}
+                </span>
+              )}
             </div>
           </section>
         );
@@ -119,7 +127,7 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             ))}
             <div className="center">
               {v.last && <Tile t={v.last.tile} className="fresh" />}
-              <b>{room.snapshot!.card ? t.american : t.round(t.winds[v.round])}</b>
+              <b>{kind === 'hk' ? t.round(t.winds[v.round]) : t.kinds[kind]}</b>
               <span>{t.tilesLeft(v.wallLeft)}</span>
             </div>
           </div>
@@ -218,7 +226,7 @@ function ResultCard({ room, isHost }: { room: Room; isHost: boolean }) {
               {r.jokerless && ` · ${t.jokerless}`}
             </p>
           ) : (
-            <p>{r.yaku.map((id) => `${t.yaku[id]} +${FAAN[id]}`).join(' · ') || t.chicken}</p>
+            <p>{r.yaku.map((id) => `${t.yaku[id]} +${POINTS[id]}`).join(' · ') || t.chicken}</p>
           )}
           <ul>
             {players.map((p, i) => (

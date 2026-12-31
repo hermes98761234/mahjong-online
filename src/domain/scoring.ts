@@ -27,7 +27,19 @@ export const FAAN = {
   allHonors: 10,
   orphans: 13,
 };
-export type Yaku = keyof typeof FAAN;
+/** Filipino patterns. House values: they differ from table to table. */
+export const FILIPINO = {
+  fWin: 1,
+  fSelfDraw: 1,
+  fNoFlowers: 1,
+  fAllChows: 1,
+  fStraight: 3,
+  fAllPungs: 3,
+  fSevenPairs: 3,
+  fOneSuit: 6,
+};
+export const POINTS = { ...FAAN, ...FILIPINO };
+export type Yaku = keyof typeof POINTS;
 export type Win = { faan: number; yaku: Yaku[] };
 
 /** All ways to split tile counts into melds (chows and pungs). Returns one list of melds per split. */
@@ -91,12 +103,47 @@ export function scoreHand(
     counts[pair] += 2;
   }
 
-  let best: Win | null = null;
-  for (const r of readings) {
-    const faan = r.reduce((sum, id) => sum + FAAN[id], 0);
-    if (!best || faan > best.faan) best = { faan, yaku: r };
+  return best(readings);
+}
+
+/** Five sets and a pair, or seven pairs and a pung, from suit tiles only. `hand` includes the winning tile. */
+export function scoreFilipino(hand: Tile[], melds: Meld[], ctx: { selfDraw: boolean; flowers: number }): Win | null {
+  if (hand.length + melds.length * 3 !== 17) return null;
+  const counts = Array<number>(34).fill(0);
+  for (const t of hand) counts[t]++;
+  const common: Yaku[] = ['fWin'];
+  if (ctx.selfDraw) common.push('fSelfDraw');
+  if (!ctx.flowers) common.push('fNoFlowers');
+  if (new Set([...hand, ...melds.map((m) => m.tile)].map((t) => Math.floor(t / 9))).size === 1) common.push('fOneSuit');
+
+  const readings: Yaku[][] = [];
+  // Seven pairs: every count is even but one, which is three.
+  if (!melds.length && counts.filter((n) => n % 2).length === 1 && counts.some((n) => n === 3))
+    readings.push([...common, 'fSevenPairs']);
+  for (let pair = 0; pair < 27; pair++) {
+    if (counts[pair] < 2) continue;
+    counts[pair] -= 2;
+    for (const split of splits(counts)) {
+      const sets = [...melds, ...split];
+      const y = [...common];
+      const chows = sets.filter((m) => m.type === 'chow');
+      if (!chows.length) y.push('fAllPungs');
+      if (chows.length === sets.length) y.push('fAllChows');
+      if ([0, 9, 18].some((s) => [s, s + 3, s + 6].every((low) => chows.some((m) => m.tile === low)))) y.push('fStraight');
+      readings.push(y);
+    }
+    counts[pair] += 2;
   }
-  return best;
+  return best(readings);
+}
+
+function best(readings: Yaku[][]): Win | null {
+  let top: Win | null = null;
+  for (const yaku of readings) {
+    const faan = yaku.reduce((sum, id) => sum + POINTS[id], 0);
+    if (!top || faan > top.faan) top = { faan, yaku };
+  }
+  return top;
 }
 
 /** Score changes per seat. `from` is the discarder, or null on a self-drawn win. */

@@ -331,3 +331,13 @@ header > .ctl::after { left: 0; translate: 0; }
 .spot.blocked .tile { filter: brightness(.72); }
 .spot button.tile:not([aria-disabled='true']):hover, .spot .tile.selected, .spot button.tile.selected:hover { transform: none; }
 @container (max-width: 34rem) { .spot .tile small { display: none; } }
+
+/* Filipino hands hold 17 tiles: narrower, so they keep to the same rows. */
+.board.long .mine .hand { --tw: calc(var(--hand) * var(--scale, 1) * .84); }
+.seat .aside { flex-wrap: wrap; opacity: .85; }
+/* Small screens: the set-aside tiles become a count, so the seats stay low. */
+@media (max-width: 40rem), (max-height: 32rem) {
+  .seat .aside { justify-content: center; }
+  .seat .aside .tile { display: none; }
+  .seat .aside::after { content: '花 × ' attr(data-count); font-size: .85rem; }
+}

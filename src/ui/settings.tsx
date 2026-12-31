@@ -1,6 +1,6 @@
 // Language and theme (kept in the browser) and the help page.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FAAN, type Yaku } from '../domain/scoring.ts';
+import { FAAN } from '../domain/scoring.ts';
 import { Control } from './Control.tsx';
 import { DICTS, I18n, LANG_NAMES, useT, type Lang } from './i18n.ts';
 
@@ -67,7 +67,7 @@ export function SettingsBar({ lang, theme, size, setLang, setTheme, setSize }: S
 // [faan, patterns worth that much], cheapest first.
 const BY_VALUE = [...new Set(Object.values(FAAN))]
   .sort((a, b) => a - b)
-  .map((faan) => [faan, (Object.keys(FAAN) as Yaku[]).filter((id) => FAAN[id] === faan)] as const);
+  .map((faan) => [faan, (Object.keys(FAAN) as (keyof typeof FAAN)[]).filter((id) => FAAN[id] === faan)] as const);
 
 /** A native dialog, so help opens over a running game. `#help` in the address opens it too. */
 export function Help() {

@@ -1,4 +1,5 @@
 // The table before the first deal.
+import { kindOf } from '../domain/deal.ts';
 import { Countdown } from './Countdown.tsx';
 import { useT } from './i18n.ts';
 import { Avatar, nameOf, type Media } from './players.tsx';
@@ -8,11 +9,11 @@ type Props = { room: Room; media: Media; isHost: boolean; quick: boolean };
 
 export function Waiting({ room, media, isHost, quick }: Props) {
   const t = useT();
-  const { players, seat, seconds } = room.snapshot!;
+  const { players, seat, seconds, game } = room.snapshot!;
   return (
     <main className="waiting">
       <h2>{t.waitingTitle}</h2>
-      <p>{room.snapshot!.card ? `${t.american}: ${room.snapshot!.card.name}` : t.hongKong}</p>
+      <p>{typeof game === 'object' ? `${t.kinds.american}: ${game.name}` : t.kinds[kindOf(game)]}</p>
       {quick && <p role="status">{seconds ? <Countdown seconds={seconds} reset={room.snapshot} text={t.startsIn} /> : t.searchingPlayers}</p>}
       <ul>
         {players.map((p, i) => (

@@ -55,7 +55,7 @@ Its messages are marked **AI**.
 
 ## Rules
 
-Choose the game on the start page: **Hong Kong** or **American**.
+Choose the game on the start page: **Hong Kong**, **Filipino** or **American**.
 
 ### American
 
@@ -72,6 +72,10 @@ FF 11a 11b NN EE WW SS =50 C
 `a`, `b`, `c` are three different suits, `D` is the dragon of a suit, `F` a flower, `N E W S` winds, `R G 0` dragons. `~` lets the numbers move up together, `C` means concealed, `=50` sets the points.
 
 A discarder pays double, a self-drawn win is paid double by all, and a hand without jokers that could have had them scores double.
+
+### Filipino
+
+144 tiles and 16-tile hands. Winds, dragons and flowers are set aside and replaced. Five sets and a pair win, as do seven pairs and a pung. Scoring differs between tables in real life; here each opponent pays: win 1, own draw 1, no flowers 1, all chows 1, 1 to 9 in one suit 3, all pungs 3, seven pairs 3, one suit 6.
 
 ### Hong Kong
 

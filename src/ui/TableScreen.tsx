@@ -1,6 +1,7 @@
 // One visit to a table: connection state, header controls, then the waiting room or the board.
 import { useEffect, useRef, useState } from 'react';
 import { useMedia } from '../infrastructure/media.ts';
+import { kindOf, type Kind } from '../domain/deal.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable } from '../infrastructure/tableList.ts';
 import { Board } from './Board.tsx';
@@ -16,12 +17,12 @@ import { Waiting } from './Waiting.tsx';
 const MERGE_CHECK_MS = 12_000;
 
 /** Two quick-match players can open two tables at once. The one with the higher code moves to the lower. */
-function useMergeQuickTables(active: boolean, american: boolean, code: string, moveTo: (code: string) => void) {
+function useMergeQuickTables(active: boolean, kind: Kind, code: string, moveTo: (code: string) => void) {
   useEffect(() => {
     if (!active) return;
     let live = true;
     const id = setInterval(async () => {
-      const other = await findOpenTable(american, code);
+      const other = await findOpenTable(kind, code);
       if (live && other) moveTo(other.code);
     }, MERGE_CHECK_MS);
     return () => {
@@ -60,7 +61,7 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
   useEffect(() => room.setMedia(audio, video), [audio, video, !!snapshot]);
 
   const alone = !snapshot?.view && snapshot?.players.filter((p) => p.human).length === 1;
-  useMergeQuickTables(isHost && quick && !!code && alone, !!snapshot?.card, code, (other) =>
+  useMergeQuickTables(isHost && quick && !!code && alone, kindOf(snapshot?.game), code, (other) =>
     onEnter({ mode: 'join', name: config.name, code: other, password: '', quick: true }),
   );
 

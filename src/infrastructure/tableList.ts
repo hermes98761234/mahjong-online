@@ -1,5 +1,6 @@
 // Finding listed tables.
 import Peer from 'peerjs';
+import type { Kind } from '../domain/deal.ts';
 import type { ToGuest } from '../application/protocol.ts';
 import { SEATS } from '../domain/seats.ts';
 import type { Summary } from '../domain/table.ts';
@@ -28,7 +29,7 @@ export function listTables(): Promise<ListedTable[]> {
         conn.on('data', (data) => {
           const msg = data as ToGuest;
           if (msg.type !== 'info') return;
-          found.push({ code, host: msg.host, humans: msg.humans, locked: msg.locked, started: msg.started, american: !!msg.american });
+          found.push({ code, host: msg.host, humans: msg.humans, locked: msg.locked, started: msg.started, kind: msg.kind ?? 'hk' });
           answered();
         });
       }
@@ -37,8 +38,8 @@ export function listTables(): Promise<ListedTable[]> {
 }
 
 /** The first listed table that a stranger can walk into. `before` limits the search to lower codes. */
-export async function findOpenTable(american: boolean, before?: string): Promise<ListedTable | undefined> {
+export async function findOpenTable(kind: Kind, before?: string): Promise<ListedTable | undefined> {
   return (await listTables()).find(
-    (t) => t.american === american && !t.locked && !t.started && t.humans < SEATS.length && (!before || t.code < before),
+    (t) => t.kind === kind && !t.locked && !t.started && t.humans < SEATS.length && (!before || t.code < before),
   );
 }

@@ -2,7 +2,7 @@
 import * as american from './american.ts';
 import { botAction } from './bot.ts';
 import * as hongKong from './deal.ts';
-import type { Action, CardRef, Deal } from './deal.ts';
+import { kindOf, type Action, type Deal, type Game, type Kind } from './deal.ts';
 import { SEATS } from './seats.ts';
 
 /** A person holding a seat. `token` proves it is the same person when they come back. */
@@ -13,8 +13,7 @@ export type ChatMessage = { id: number; seat: number | null; name: string | null
 export type Table = {
   seats: (Occupant | null)[];
   deal: Deal | null;
-  /** Set for an American table. Without it the table plays Hong Kong rules. */
-  card?: CardRef;
+  game?: Game;
   password: string;
   moves: number;
   chat: ChatMessage[];
@@ -22,7 +21,7 @@ export type Table = {
 /** `name` is null for a seat nobody has taken. `human` is false while a bot plays it. */
 export type Player = { name: string | null; human: boolean; audio: boolean; video: boolean };
 /** What an outsider may know about a table. Never includes the password. */
-export type Summary = { host: string; humans: number; locked: boolean; started: boolean; american: boolean };
+export type Summary = { host: string; humans: number; locked: boolean; started: boolean; kind: Kind };
 
 const CHAT_KEPT = 50;
 const CHAT_LENGTH = 300;
@@ -38,13 +37,13 @@ const occupant = (name: string, token: string): Occupant => ({
 });
 
 /** Seat 0 belongs to the host for the life of the table. */
-const rules = (table: Table) => (table.card ? american : { ...hongKong, botAction });
+const rules = (table: Table) => (kindOf(table.game) === 'american' ? american : { ...hongKong, botAction });
 
 /** What one seat is allowed to see. */
 export const view = (table: Table, seat: number) => table.deal && rules(table).viewFor(table.deal, seat);
 
-export const openTable = (hostName: string, token: string, password = '', card?: CardRef): Table => ({
-  card,
+export const openTable = (hostName: string, token: string, password = '', game?: Game): Table => ({
+  game,
   seats: [occupant(hostName, token), null, null, null],
   deal: null,
   password,
@@ -57,7 +56,7 @@ export const summary = (table: Table): Summary => ({
   humans: SEATS.filter((i) => isHuman(table, i)).length,
   locked: !!table.password,
   started: !!table.deal,
-  american: !!table.card,
+  kind: kindOf(table.game),
 });
 
 /**
@@ -98,8 +97,10 @@ export function setDevices(table: Table, seat: number, audio: boolean, video: bo
 /** Deal the first hand, or the next one once the current hand is over. */
 export function startDeal(table: Table): boolean {
   if (table.deal && table.deal.phase !== 'over') return false;
-  if (table.card) table.deal = table.deal ? american.nextDeal(table.deal) : american.deal(table.card);
-  else table.deal = table.deal ? hongKong.nextDeal(table.deal) : hongKong.deal();
+  const { game, deal } = table;
+  if (typeof game === 'object') table.deal = deal ? american.nextDeal(deal) : american.deal(game);
+  else if (deal) table.deal = hongKong.nextDeal(deal);
+  else table.deal = game === 'filipino' ? hongKong.dealFilipino() : hongKong.deal();
   table.moves++;
   return true;
 }

@@ -1,7 +1,7 @@
 // American cards: the ones saved in this browser, the game selector, and how a card looks.
 import { useState } from 'react';
 import { readCard } from '../domain/card.ts';
-import type { CardRef } from '../domain/deal.ts';
+import type { CardRef, Game } from '../domain/deal.ts';
 import { HOUSE_CARD } from '../domain/houseCard.ts';
 import { useT } from './i18n.ts';
 
@@ -15,7 +15,7 @@ const saved = (): CardRef[] => {
   }
 };
 
-/** The choice of rules. `card` is undefined for Hong Kong. */
+/** The choice of rules. */
 export function useGame() {
   const t = useT();
   const [cards, setCards] = useState(saved);
@@ -29,13 +29,14 @@ export function useGame() {
     setCards(next);
   };
   const house = { name: t.houseCard, text: HOUSE_CARD };
-  const card = game === 'hk' ? undefined : (cards.find((c) => `card:${c.name}` === game) ?? house);
+  const rules: Game =
+    game === 'hk' ? undefined : game === 'filipino' ? 'filipino' : (cards.find((c) => `card:${c.name}` === game) ?? house);
   const save = (c: CardRef) => {
     store([...cards.filter((x) => x.name !== c.name), c]);
     choose(`card:${c.name}`);
   };
   const remove = (name: string) => store(cards.filter((c) => c.name !== name));
-  return { game, card, cards, choose, save, remove };
+  return { game, rules, cards, choose, save, remove };
 }
 
 export function GameSelect({ game, cards, choose }: ReturnType<typeof useGame>) {
@@ -44,14 +45,15 @@ export function GameSelect({ game, cards, choose }: ReturnType<typeof useGame>) 
     <label>
       {t.game}
       <select value={game} onChange={(e) => choose(e.target.value)}>
-        <option value="hk">{t.hongKong}</option>
-        <optgroup label={t.american}>
+        <option value="hk">{t.kinds.hk}</option>
+        <option value="filipino">{t.kinds.filipino}</option>
+        <optgroup label={t.kinds.american}>
           <option value="house">
-            {t.american}: {t.houseCard}
+            {t.kinds.american}: {t.houseCard}
           </option>
           {cards.map((c) => (
             <option key={c.name} value={`card:${c.name}`}>
-              {t.american}: {c.name}
+              {t.kinds.american}: {c.name}
             </option>
           ))}
         </optgroup>

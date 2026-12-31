@@ -1,8 +1,8 @@
 // Aggregate root: one deal, from the wall to the result. All changes go through `apply`.
 import type { CardHand } from './card.ts';
-import { payments, scoreHand, type Meld, type Yaku } from './scoring.ts';
+import { payments, scoreFilipino, scoreHand, type Meld, type Yaku } from './scoring.ts';
 import { SEATS, seatAfter } from './seats.ts';
-import { countOf, isSuit, rank, run, shuffledWall, sortTiles, type Tile } from './tiles.ts';
+import { countOf, flowerWall, isSuit, rank, run, shuffledWall, sortTiles, type Tile } from './tiles.ts';
 
 export type Action =
   | { type: 'discard'; tile: Tile }
@@ -36,6 +36,8 @@ export type Deal = {
   last: { seat: number; tile: Tile } | null; // discard open for claims
   claims: (Action | undefined)[];
   result: Result | null;
+  /** Filipino only: the winds, dragons and flowers each seat has set aside. */
+  flowers?: Tile[][];
   american?: {
     card: CardRef;
     hands: CardHand[];
@@ -44,6 +46,10 @@ export type Deal = {
   };
 };
 export type CardRef = { name: string; text: string };
+/** The rules a table plays. Undefined is Hong Kong, a card is American. */
+export type Game = 'filipino' | CardRef | undefined;
+export type Kind = 'hk' | 'filipino' | 'american';
+export const kindOf = (game: Game): Kind => (!game ? 'hk' : game === 'filipino' ? 'filipino' : 'american');
 
 function remove(hand: Tile[], tile: Tile, n = 1) {
   for (; n > 0; n--) hand.splice(hand.indexOf(tile), 1);
@@ -51,12 +57,36 @@ function remove(hand: Tile[], tile: Tile, n = 1) {
 
 const seatWind = (s: Deal, seat: number) => (seat - s.dealer + SEATS.length) % SEATS.length;
 
-const win = (s: Deal, seat: number, tile: Tile | null) =>
-  scoreHand(tile === null ? s.hands[seat] : [...s.hands[seat], tile], s.melds[seat], {
-    selfDraw: tile === null,
-    seatWind: seatWind(s, seat),
-    roundWind: s.round,
-  });
+const win = (s: Deal, seat: number, tile: Tile | null) => {
+  const hand = tile === null ? s.hands[seat] : [...s.hands[seat], tile];
+  const selfDraw = tile === null;
+  return s.flowers
+    ? scoreFilipino(hand, s.melds[seat], { selfDraw, flowers: s.flowers[seat].length })
+    : scoreHand(hand, s.melds[seat], { selfDraw, seatWind: seatWind(s, seat), roundWind: s.round });
+};
+
+export function dealFilipino(dealer = 0, scores = [0, 0, 0, 0], wall = flowerWall()): Deal {
+  const hands = SEATS.map(() => wall.splice(0, 16));
+  const flowers: Tile[][] = [[], [], [], []];
+  // Starting with the dealer, each player sets the other tiles aside and draws again.
+  for (const d of SEATS) {
+    const i = seatAfter(dealer, d);
+    for (let k = 0; k < hands[i].length; k++)
+      while (!isSuit(hands[i][k])) {
+        flowers[i].push(hands[i][k]);
+        hands[i][k] = wall.pop()!;
+      }
+    sortTiles(hands[i]);
+  }
+  const s: Deal = {
+    wall, hands, flowers, scores, dealer, round: 0,
+    melds: [[], [], [], []],
+    discards: [[], [], [], []],
+    turn: dealer, phase: 'discard', drawn: null, last: null, claims: [], result: null,
+  };
+  draw(s);
+  return s;
+}
 
 export function deal(dealer = 0, round = 0, scores = [0, 0, 0, 0], wall = shuffledWall()): Deal {
   const hands = SEATS.map(() => sortTiles(wall.splice(0, 13)));
@@ -75,12 +105,17 @@ export function nextDeal(s: Deal): Deal {
   const r = s.result!;
   const keep = r.winner === null || r.winner === s.dealer;
   const dealer = keep ? s.dealer : seatAfter(s.dealer);
+  if (s.flowers) return dealFilipino(dealer, s.scores);
   const round = !keep && dealer === 0 ? (s.round + 1) % 4 : s.round;
   return deal(dealer, round, s.scores);
 }
 
 function draw(s: Deal) {
-  const tile = s.wall.pop();
+  let tile = s.wall.pop();
+  while (s.flowers && tile !== undefined && !isSuit(tile)) {
+    s.flowers[s.turn].push(tile);
+    tile = s.wall.pop();
+  }
   if (tile === undefined) {
     s.phase = 'over';
     s.result = { winner: null };
@@ -127,7 +162,8 @@ const same = (a: Action, b: Action) => a.type === b.type && (a as { tile?: Tile 
 
 function finish(s: Deal, winner: number, from: number | null, tile: Tile | null) {
   const w = win(s, winner, tile)!;
-  const delta = payments(winner, from, w.faan);
+  // Filipino: each of the other three pays the points.
+  const delta = s.flowers ? SEATS.map((i) => (i === winner ? 3 * w.faan : -w.faan)) : payments(winner, from, w.faan);
   s.scores = s.scores.map((v, i) => v + delta[i]);
   if (tile !== null) {
     s.hands[winner] = sortTiles([...s.hands[winner], tile]);
@@ -226,6 +262,7 @@ export function viewFor(s: Deal, seat: number, actions = legalActions(s, seat)) 
     last: s.last,
     actions,
     result: r,
+    flowers: s.flowers,
     // The Charleston step is public. What others chose to pass is not.
     american: s.american && { step: s.american.step },
   };

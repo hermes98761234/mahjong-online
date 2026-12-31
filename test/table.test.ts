@@ -26,7 +26,7 @@ test('a password guards new players but not returning ones', () => {
   assert.equal(tables.join(t, 'Ann', 'a', 'wrong'), 'password');
   assert.equal(tables.join(t, 'Ann', 'a', 'sesame'), 1);
   assert.equal(tables.join(t, 'Ann', 'a'), 1);
-  assert.deepEqual(tables.summary(t), { host: 'Host', humans: 2, locked: true, started: false, american: false });
+  assert.deepEqual(tables.summary(t), { host: 'Host', humans: 2, locked: true, started: false, kind: 'hk' });
 });
 
 test('quick match deals after a countdown once two people sit', (ctx) => {
