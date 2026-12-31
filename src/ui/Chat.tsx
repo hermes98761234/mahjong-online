@@ -1,33 +1,39 @@
-// Table chat. The host of a Chrome browser can also add the AI companion here.
+// Table chat in a panel that slides in from the right. The host of a Chrome browser can also add the AI companion here.
 import { useEffect, useRef } from 'react';
+import { Control } from './Control.tsx';
 import { useT } from './i18n.ts';
 import { nameOf } from './players.tsx';
 import type { Ai } from './useAi.ts';
 import type { Room } from './useRoom.ts';
 
-export function Chat({ room, ai, isHost, onClose }: { room: Room; ai: Ai; isHost: boolean; onClose: () => void }) {
+type Props = { open: boolean; room: Room; ai: Ai; isHost: boolean; onClose: () => void };
+
+export function Chat({ open, room, ai, isHost, onClose }: Props) {
   const t = useT();
   const log = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const { players, seat } = room.snapshot!;
   useEffect(() => {
     log.current!.scrollTop = log.current!.scrollHeight;
-  }, [room.chat]);
+  }, [room.chat, open]);
+  useEffect(() => void (open && input.current!.focus()), [open]);
 
   return (
-    <aside className="chat" aria-label={t.chat} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <aside className={`chat ${open ? 'open' : ''}`} aria-label={t.chat} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="row">
-        <b>{t.chat}</b>
-        <button onClick={onClose}>{t.close}</button>
+        <h2>{t.chatTitle}</h2>
+        <Control icon="close" label={t.close} onClick={onClose} />
       </div>
       {isHost && ai.supported && (
         <>
-          <label className="check">
-            <input type="checkbox" checked={ai.on} disabled={ai.progress !== null} onChange={ai.toggle} />
+          <label className="switch">
             {ai.progress === null ? t.aiToggle : t.aiLoading(ai.progress)}
+            <input type="checkbox" role="switch" checked={ai.on} disabled={ai.progress !== null} onChange={ai.toggle} />
           </label>
           <small>{ai.failed ? t.aiFailed : t.aiNote}</small>
         </>
       )}
+      {!room.chat.length && <p className="empty">{t.noChat}</p>}
       <ul ref={log} aria-live="polite">
         {room.chat.map((m) => (
           <li key={m.id} className={m.seat === seat && !m.ai ? 'me' : ''}>
@@ -47,8 +53,8 @@ export function Chat({ room, ai, isHost, onClose }: { room: Room; ai: Ai; isHost
           input.value = '';
         }}
       >
-        <input name="text" maxLength={300} autoComplete="off" autoFocus aria-label={t.message} placeholder={t.message} />
-        <button>{t.send}</button>
+        <input ref={input} name="text" maxLength={300} autoComplete="off" aria-label={t.message} placeholder={t.message} />
+        <Control icon="send" label={t.send} />
       </form>
     </aside>
   );

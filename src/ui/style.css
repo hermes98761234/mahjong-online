@@ -118,7 +118,33 @@ button.tile[aria-disabled='true'] { cursor: default; }
 .h6 { width: 55%; height: 58%; border: calc(var(--tw, 2.6rem) * .07) double #1d5fa8; border-radius: 2px; }
 
 .badge { display: inline-block; margin-left: .35rem; padding: 0 .35rem; border-radius: 1rem; background: #f2c14e; color: #201700; font-size: .875rem; font-weight: 700; }
-.chat { position: fixed; z-index: 3; top: 4rem; right: .5rem; width: min(22rem, calc(100vw - 1rem)); height: min(28rem, calc(100dvh - 4.5rem)); display: flex; flex-direction: column; gap: .5rem; padding: .6rem; background: var(--solid); border: 1px solid var(--gold); border-radius: .8rem; box-shadow: 0 .5rem 2rem #0007; }
+.chat { position: fixed; z-index: 3; top: 4.25rem; right: .5rem; bottom: .5rem; width: min(23rem, calc(100vw - 1rem)); display: flex; flex-direction: column; gap: .6rem; padding: .8rem; background: var(--solid); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 .5rem 2rem #0007; visibility: hidden; translate: calc(100% + 1rem); transition: translate .25s ease, visibility .25s; }
+.chat.open { visibility: visible; translate: 0; transition: translate .25s ease; }
+.chat h2 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 500; }
+.chat > .row { align-items: center; }
+.chat .ctl { border-color: transparent; background: none; }
+.chat > .row .ctl::after { left: auto; right: 0; translate: 0; }
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem .8rem; border-radius: .5rem; background: var(--panel); }
+.switch input { appearance: none; position: relative; flex: none; width: 3rem; height: 1.75rem; min-height: 0; margin: 0; padding: 0; border-radius: 1rem; cursor: pointer; }
+.switch input::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--text); transition: translate .15s; }
+.switch input:checked { background: var(--gold); border-color: var(--gold); }
+.switch input:checked::after { translate: 1.25rem; background: var(--solid); }
+.switch input:disabled { opacity: .45; }
+.chat .empty { margin: auto; opacity: .75; }
+.chat .empty + ul { flex: none; }
+.chat form { display: flex; align-items: center; gap: .25rem; padding: .2rem .2rem .2rem 1rem; border: 1px solid var(--edge); border-radius: 2rem; }
+.chat form:focus-within { border-color: var(--gold); }
+.chat form input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; outline: 0; }
+.chat form .ctl::after { display: none; }
+/* Wide screens: the table moves over, so the panel covers nothing. */
+@media (min-width: 64rem) {
+  .game { transition: padding-right .25s ease; }
+  .game:has(> .chat.open) { max-width: none; padding-right: 24.5rem; }
+  .game:has(> .chat.open) .mine { --tw: min(3.4rem, calc((100vw - 29rem) / 14.5)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat, .game, .switch input::after { transition: none; }
+}
 .chat ul { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
 .chat li { align-self: flex-start; max-width: 90%; padding: .3rem .6rem; border-radius: .6rem; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .chat li.me { align-self: flex-end; }
@@ -135,9 +161,27 @@ button.tile[aria-disabled='true'] { cursor: default; }
 .result.peek { inset: auto .5rem .5rem auto; margin: 0; width: auto; }
 .result.peek > :not(button) { display: none; }
 
-/* Narrow or short screens: icons only in the header. */
+/* Table controls, as in a video call: round icon buttons in one bar, the name in a tooltip. */
+.toolbar { display: flex; gap: .4rem; padding: .25rem; border-radius: 2rem; background: var(--panel); }
+.ctl { position: relative; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; flex: none; border-radius: 50%; }
+.ctl svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ctl.off, .ctl.hangup { background: #c5221f; border-color: #c5221f; color: #fff; }
+.ctl.hangup { width: 3.75rem; border-radius: 2rem; }
+.ctl .badge { position: absolute; top: -.2rem; right: -.2rem; margin: 0; }
+.ctl::after { content: attr(data-tip); display: none; position: absolute; z-index: 4; top: calc(100% + .5rem); left: 50%; translate: -50%; white-space: nowrap; padding: .3rem .6rem; border-radius: .3rem; background: var(--text); color: var(--solid); font-size: .875rem; font-weight: 400; pointer-events: none; }
+header > .ctl::after { left: 0; translate: 0; }
+.toolbar > :nth-last-child(-n + 3).ctl::after { left: auto; right: 0; translate: 0; }
+.ctl:focus-visible::after { display: block; }
+@media (hover: hover) { .ctl:hover::after { display: block; } }
+
+@media (max-width: 22rem) {
+  .toolbar { gap: 0; padding: 0; }
+  .ctl.hangup { width: 3rem; }
+}
+
+/* Narrow or short screens: no table name in the header. */
 @media (max-width: 56rem), (max-height: 32rem) {
-  header .label, header > strong { display: none; }
+  header > strong { display: none; }
 }
 
 /* Portrait: stack the table, and give the hand two rows of touch-sized tiles. */

@@ -5,6 +5,7 @@ import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable } from '../infrastructure/tableList.ts';
 import { Board } from './Board.tsx';
 import { Chat } from './Chat.tsx';
+import { Control } from './Control.tsx';
 import { useT } from './i18n.ts';
 import { SettingsBar, type Settings } from './settings.tsx';
 import { useAi } from './useAi.ts';
@@ -92,43 +93,44 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
         <strong>{t.table(code)}</strong>
         {!solo && <CopyInvite code={code} />}
         <span className="spacer" />
-        <button ref={chatButton} aria-pressed={chatOpen} aria-label={t.chat} onClick={() => setChatOpen((o) => !o)}>
-          💬 <span className="label">{t.chat}</span>
-          {unread > 0 && <span className="badge">{unread}</span>}
-        </button>
-        {!solo && (
-          <>
-            {(['audio', 'video'] as const).map((kind) => {
+        <div className="toolbar">
+          {!solo &&
+            (['audio', 'video'] as const).map((kind) => {
               const on = media.wanted[kind];
-              const text = kind === 'audio' ? t.mic(on) : t.camera(on);
               return (
-                <button key={kind} aria-pressed={on} aria-label={text} onClick={() => media.toggle(kind)}>
-                  {kind === 'audio' ? '🎙' : '📷'} <span aria-hidden>{on ? '✓' : '✕'}</span> <span className="label">{text}</span>
-                </button>
+                <Control
+                  key={kind}
+                  icon={kind === 'audio' ? 'mic' : 'camera'}
+                  label={kind === 'audio' ? t.mic(on) : t.camera(on)}
+                  off={!on}
+                  aria-pressed={on}
+                  onClick={() => media.toggle(kind)}
+                />
               );
             })}
-          </>
-        )}
-        <button popoverTarget="menu" aria-label={t.settings}>
-          ⚙ <span className="label">{t.settings}</span>
-        </button>
-        <div id="menu" popover="auto">
-          <SettingsBar {...settings} />
+          <Control ref={chatButton} icon="chat" label={t.chat} aria-pressed={chatOpen} onClick={() => setChatOpen((o) => !o)}>
+            {unread > 0 && <span className="badge">{unread}</span>}
+          </Control>
+          <Control icon="settings" label={t.settings} popoverTarget="menu" />
+          <div id="menu" popover="auto">
+            <SettingsBar {...settings} />
+          </div>
+          <Control
+            icon="leave"
+            label={t.leave}
+            className="hangup"
+            onClick={() => {
+              if (!isHost || solo || confirm(t.confirmLeave)) onLeave();
+            }}
+          />
         </div>
-        <button
-          onClick={() => {
-            if (!isHost || solo || confirm(t.confirmLeave)) onLeave();
-          }}
-        >
-          {t.leave}
-        </button>
       </header>
       {media.error && (
         <p className="warn">
           {t.deviceError[media.error.device]} ({media.error.name})
         </p>
       )}
-      {chatOpen && <Chat room={room} ai={ai} isHost={isHost} onClose={closeChat} />}
+      <Chat open={chatOpen} room={room} ai={ai} isHost={isHost} onClose={closeChat} />
       {snapshot.view ? (
         <Board room={room} media={media} isHost={isHost} />
       ) : (
@@ -143,16 +145,15 @@ function CopyInvite({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}${location.pathname}?room=${code}`;
   return (
-    <button
-      aria-label={t.copyInvite}
+    <Control
+      icon={copied ? 'done' : 'link'}
+      label={copied ? t.copied : t.copyInvite}
       onClick={() =>
         navigator.clipboard.writeText(link).then(
           () => setCopied(true),
           () => prompt(t.copyInvite, link),
         )
       }
-    >
-      {copied ? '✓' : '🔗'} <span className="label">{copied ? t.copied : t.copyInvite}</span>
-    </button>
+    />
   );
 }
