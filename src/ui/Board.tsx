@@ -1,5 +1,5 @@
 // The table during a deal, and the result of the deal.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Action } from '../domain/deal.ts';
 import { FAAN, meldTiles, type Meld } from '../domain/scoring.ts';
 import { SEATS, seatAfter } from '../domain/seats.ts';
@@ -16,6 +16,16 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   const v = view!;
   const [selected, setSelected] = useState<number | null>(null); // index in hand
   useEffect(() => setSelected(null), [v.hand.join()]);
+  const mine = useRef<HTMLDivElement>(null);
+  // Give keyboard and gamepad players a starting point, without taking focus from another control.
+  const waitingOnMe = v.actions.map((a) => a.type).join();
+  useEffect(() => {
+    const now = document.activeElement;
+    if (!waitingOnMe || (now && now !== document.body && !mine.current!.contains(now))) return;
+    // In order of preference: a comma list would give the first one on the page instead.
+    const target = ['.pass', '.drawn', 'button.tile'].map((s) => mine.current!.querySelector<HTMLElement>(s)).find(Boolean);
+    target?.focus({ preventScroll: true });
+  }, [waitingOnMe]);
 
   const canDiscard = v.actions.some((a) => a.type === 'discard');
   const calls = v.actions.filter((a) => a.type !== 'discard');
@@ -45,11 +55,14 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
         const p = players[i];
         const active = v.phase === 'discard' && v.turn === i;
         return (
-          <section key={i} className={`seat pos${offset} ${active ? 'active' : ''}`}>
+          <section key={i} className={`seat pos${offset} ${active ? 'active' : ''}`} aria-current={active || undefined}>
             <div className="who">
               <Avatar player={p} seat={i} me={offset === 0} media={media} />
               <div>
-                <b>{nameOf(t, p, i)}</b>
+                <b>
+                  {active && <span aria-hidden>▶ </span>}
+                  {nameOf(t, p, i)}
+                </b>
                 <span>
                   {t.winds[(i - v.dealer + SEATS.length) % SEATS.length]} · {t.points(v.scores[i])}
                 </span>
@@ -59,7 +72,8 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
               <Melds melds={v.melds[i]} />
             </div>
             {offset !== 0 && (
-              <div className="backs" aria-label={t.tiles(v.handSizes[i])}>
+              <div className="backs" role="img" aria-label={t.tiles(v.handSizes[i])}>
+                <b aria-hidden>{v.handSizes[i]}×</b>
                 {Array.from({ length: v.handSizes[i] }, (_, k) => (
                   <Tile key={k} t={-1} />
                 ))}
@@ -77,13 +91,14 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
       <div className="center">
         <b>{t.round(t.winds[v.round])}</b>
         <span>{t.tilesLeft(v.wallLeft)}</span>
+        {v.last && <Tile t={v.last.tile} className="fresh" />}
         <Countdown seconds={seconds} reset={room.snapshot} />
       </div>
 
-      <div className="mine">
+      <div className="mine" ref={mine}>
         <div className="calls">
           {calls.map((a, k) => (
-            <button key={k} className={a.type === 'hu' ? 'primary' : ''} onClick={() => room.act(a)}>
+            <button key={k} className={a.type === 'hu' ? 'primary' : a.type} onClick={() => room.act(a)}>
               {label(a)}
             </button>
           ))}
@@ -94,7 +109,7 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             <Tile
               key={i}
               t={tile}
-              onClick={canDiscard ? () => tap(i) : undefined}
+              onClick={canDiscard ? () => tap(i) : null}
               className={`${selected === i ? 'selected' : ''} ${v.drawn !== null && k === hand.length - 1 ? 'drawn' : ''}`}
             />
           ))}
@@ -121,8 +136,16 @@ function ResultCard({ room, isHost }: { room: Room; isHost: boolean }) {
   const { players, view } = room.snapshot!;
   const r = view!.result!;
   const [peek, setPeek] = useState(false);
+  const primary = useRef<HTMLButtonElement>(null);
+  useEffect(() => primary.current?.focus(), [peek]);
   return (
-    <div className={`result ${peek ? 'peek' : ''}`} role="dialog" aria-label={t.result}>
+    // Not modal: players still chat, talk and leave while the result is up.
+    <dialog
+      open
+      className={`result ${peek ? 'peek' : ''}`}
+      aria-label={t.result}
+      onKeyDown={(e) => e.key === 'Escape' && setPeek(true)}
+    >
       {r.winner === null ? (
         <h2>{t.draw}</h2>
       ) : (
@@ -149,13 +172,15 @@ function ResultCard({ room, isHost }: { room: Room; isHost: boolean }) {
         </>
       )}
       {isHost ? (
-        <button className="primary" onClick={room.start}>
+        <button ref={primary} className="primary" onClick={room.start}>
           {t.nextHand}
         </button>
       ) : (
         <p>{t.hostDeals}</p>
       )}
-      <button onClick={() => setPeek((p) => !p)}>{peek ? t.showResult : t.viewTable}</button>
-    </div>
+      <button ref={isHost ? undefined : primary} onClick={() => setPeek((p) => !p)}>
+        {peek ? t.showResult : t.viewTable}
+      </button>
+    </dialog>
   );
 }

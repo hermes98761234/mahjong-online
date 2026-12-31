@@ -4,7 +4,7 @@ Four-player mahjong in the browser, with live voice, video and chat. No game ser
 
 **Play: https://hermes98761234.github.io/mahjong-online/**
 
-![A table with two players on camera and two bots](docs/table.png)
+![A game against three bots](docs/table.png)
 
 ## Ways to play
 
@@ -20,6 +20,20 @@ Microphone and camera are off until you turn them on. Tap a tile once to select 
 
 The interface comes in English, Українська, Español and 中文, with light, dark and automatic themes and a built-in
 help page. The English text follows Simplified Technical English (ASD-STE100) principles.
+
+## Screens and controls
+
+The layout scales from a phone to a wide monitor. In landscape the table has the side players in columns; in
+portrait it stacks. You can play with a mouse, touch, keyboard or gamepad:
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move between controls | arrows, Tab | directional pad, left stick |
+| Select | Enter, Space | A |
+| Close or go back | Escape | B |
+
+Turn, newest discard and device state are shown by shape or text as well as colour, and a test keeps text and
+control outlines above the contrast minimums in both themes.
 
 ## Chat and AI
 

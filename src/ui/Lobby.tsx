@@ -52,7 +52,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
         <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} placeholder={t.player} />
       </label>
 
-      <button className="primary big" disabled={busy} onClick={quickMatch}>
+      <button className="primary big" autoFocus disabled={busy} onClick={quickMatch}>
         {busy ? t.searching : t.quickMatch}
         <small>{t.quickMatchHint}</small>
       </button>

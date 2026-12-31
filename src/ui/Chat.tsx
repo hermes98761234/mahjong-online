@@ -14,7 +14,7 @@ export function Chat({ room, ai, isHost, onClose }: { room: Room; ai: Ai; isHost
   }, [room.chat]);
 
   return (
-    <aside className="chat" aria-label={t.chat}>
+    <aside className="chat" aria-label={t.chat} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="row">
         <b>{t.chat}</b>
         <button onClick={onClose}>{t.close}</button>

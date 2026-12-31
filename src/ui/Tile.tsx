@@ -25,7 +25,8 @@ function Face({ t }: { t: number }) {
   );
 }
 
-type Props = { t: number; onClick?: () => void; className?: string };
+/** `onClick: null` is a control that cannot act now. It stays a button, so it keeps the focus. */
+type Props = { t: number; onClick?: (() => void) | null; className?: string };
 
 export function Tile({ t, onClick, className = '' }: Props) {
   const name = tileName(useT(), t);
@@ -36,8 +37,8 @@ export function Tile({ t, onClick, className = '' }: Props) {
       <small>{t < 27 ? (t % 9) + 1 : 'ESWNRGW'[t - 27]}</small>
     </>
   );
-  return onClick ? (
-    <button type="button" className={cls} onClick={onClick} aria-label={name}>
+  return onClick !== undefined ? (
+    <button type="button" className={cls} onClick={onClick ?? undefined} aria-disabled={!onClick} aria-label={name}>
       {body}
     </button>
   ) : (

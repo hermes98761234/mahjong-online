@@ -1,5 +1,5 @@
 // One visit to a table: connection state, header controls, then the waiting room or the board.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMedia } from '../infrastructure/media.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable } from '../infrastructure/tableList.ts';
@@ -37,6 +37,11 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
   const ai = useAi(room, settings.lang);
   const [chatOpen, setChatOpen] = useState(false);
   const [readId, setReadId] = useState(0);
+  const chatButton = useRef<HTMLButtonElement>(null);
+  const closeChat = () => {
+    setChatOpen(false);
+    chatButton.current?.focus();
+  };
   const lastId = room.chat.at(-1)?.id ?? 0;
   if (chatOpen && readId !== lastId) setReadId(lastId);
   const unread = room.chat.filter((m) => m.id > readId).length;
@@ -74,7 +79,7 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
             <button>{t.join}</button>
           </form>
         ) : (
-          room.error && <button onClick={() => onEnter({ ...config })}>{t.tryAgain}</button>
+          room.error && <button autoFocus onClick={() => onEnter({ ...config })}>{t.tryAgain}</button>
         )}
         <button onClick={onLeave}>{t.back}</button>
       </main>
@@ -87,21 +92,29 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
         <strong>{t.table(code)}</strong>
         {!solo && <CopyInvite code={code} />}
         <span className="spacer" />
-        <button aria-pressed={chatOpen} onClick={() => setChatOpen((o) => !o)}>
-          💬 {t.chat}
+        <button ref={chatButton} aria-pressed={chatOpen} aria-label={t.chat} onClick={() => setChatOpen((o) => !o)}>
+          💬 <span className="label">{t.chat}</span>
           {unread > 0 && <span className="badge">{unread}</span>}
         </button>
         {!solo && (
           <>
-            <button aria-pressed={media.wanted.audio} onClick={() => media.toggle('audio')}>
-              🎙 {t.mic(media.wanted.audio)}
-            </button>
-            <button aria-pressed={media.wanted.video} onClick={() => media.toggle('video')}>
-              📷 {t.camera(media.wanted.video)}
-            </button>
+            {(['audio', 'video'] as const).map((kind) => {
+              const on = media.wanted[kind];
+              const text = kind === 'audio' ? t.mic(on) : t.camera(on);
+              return (
+                <button key={kind} aria-pressed={on} aria-label={text} onClick={() => media.toggle(kind)}>
+                  {kind === 'audio' ? '🎙' : '📷'} <span aria-hidden>{on ? '✓' : '✕'}</span> <span className="label">{text}</span>
+                </button>
+              );
+            })}
           </>
         )}
-        <SettingsBar {...settings} />
+        <button popoverTarget="menu" aria-label={t.settings}>
+          ⚙ <span className="label">{t.settings}</span>
+        </button>
+        <div id="menu" popover="auto">
+          <SettingsBar {...settings} />
+        </div>
         <button
           onClick={() => {
             if (!isHost || solo || confirm(t.confirmLeave)) onLeave();
@@ -115,7 +128,7 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
           {t.deviceError[media.error.device]} ({media.error.name})
         </p>
       )}
-      {chatOpen && <Chat room={room} ai={ai} isHost={isHost} onClose={() => setChatOpen(false)} />}
+      {chatOpen && <Chat room={room} ai={ai} isHost={isHost} onClose={closeChat} />}
       {snapshot.view ? (
         <Board room={room} media={media} isHost={isHost} />
       ) : (

@@ -25,7 +25,7 @@ export function Waiting({ room, media, isHost, quick }: Props) {
         ))}
       </ul>
       {isHost ? (
-        <button className="primary" onClick={room.start}>
+        <button className="primary" autoFocus onClick={room.start}>
           {t.startGame}
         </button>
       ) : (

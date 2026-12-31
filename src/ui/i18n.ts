@@ -14,6 +14,7 @@ const en = {
   aiLoading: (p: number) => `The AI model loads: ${p}%`,
   aiNote: 'The AI runs in your browser. It talks in the chat and marks its messages with “AI”.',
   aiFailed: 'The AI did not start on this device.',
+  settings: 'Settings',
   help: 'Help',
   close: 'Close',
   back: 'Back',
@@ -142,6 +143,10 @@ const en = {
       title: 'Chat and AI',
       items: ['Select Chat to write to the players at your table.', 'The host can add an AI chat player. This needs Chrome with its built-in AI.', 'The AI replies to messages and comments on the game. It cannot see your tiles.'],
     },
+    {
+      title: 'Keyboard and gamepad',
+      items: ['Use the arrow keys or the directional pad to move between controls.', 'Press Enter or the A button to select.', 'Press Escape or the B button to go back.'],
+    },
   ],
   faanTitle: 'Faan values',
 };
@@ -159,6 +164,7 @@ const uk: Dict = {
   aiLoading: (p) => `Завантаження моделі ШІ: ${p}%`,
   aiNote: 'ШІ працює у вашому браузері. Він пише в чат і позначає свої повідомлення «AI». Відповідає англійською.',
   aiFailed: 'ШІ не запустився на цьому пристрої.',
+  settings: 'Налаштування',
   help: 'Довідка',
   close: 'Закрити',
   back: 'Назад',
@@ -263,6 +269,7 @@ const uk: Dict = {
     { title: 'Гра з людьми', items: ['Швидка гра садить вас за стіл з іншими, хто чекає.', 'Можна створити стіл і задати пароль.', 'Надішліть друзям запрошення. Пароль надішліть окремо.', 'Господар має тримати сторінку відкритою.'] },
     { title: 'Голос і відео', items: ['Мікрофон і камера вимкнені, коли ви заходите.', 'Натисніть кнопку, щоб увімкнути.', 'Тоді інші за столом чутимуть або бачитимуть вас.'] },
     { title: 'Чат і ШІ', items: ['Натисніть «Чат», щоб писати гравцям за вашим столом.', 'Господар може додати ШІ-співрозмовника. Потрібен Chrome із вбудованим ШІ.', 'ШІ відповідає на повідомлення та коментує гру. Ваших плиток він не бачить.'] },
+    { title: 'Клавіатура і геймпад', items: ['Стрілки або хрестовина переходять між кнопками.', 'Enter або кнопка A вибирає.', 'Escape або кнопка B повертає назад.'] },
   ],
   faanTitle: 'Вартість у фаанах',
 };
@@ -278,6 +285,7 @@ const es: Dict = {
   aiLoading: (p) => `Cargando el modelo de IA: ${p}%`,
   aiNote: 'La IA funciona en tu navegador. Habla en el chat y marca sus mensajes con «AI».',
   aiFailed: 'La IA no arrancó en este dispositivo.',
+  settings: 'Ajustes',
   help: 'Ayuda',
   close: 'Cerrar',
   back: 'Volver',
@@ -382,6 +390,7 @@ const es: Dict = {
     { title: 'Jugar con personas', items: ['La partida rápida te sienta con otros que esperan.', 'Puedes crear una mesa con contraseña.', 'Envía la invitación a tus amigos. Envía la contraseña aparte.', 'El anfitrión debe mantener la página abierta.'] },
     { title: 'Voz y vídeo', items: ['El micrófono y la cámara están apagados al entrar.', 'Pulsa el botón para activarlos.', 'Entonces los otros de tu mesa te oyen o te ven.'] },
     { title: 'Chat e IA', items: ['Pulsa Chat para escribir a los jugadores de tu mesa.', 'El anfitrión puede añadir una IA al chat. Necesita Chrome con su IA integrada.', 'La IA responde a los mensajes y comenta la partida. No ve tus fichas.'] },
+    { title: 'Teclado y mando', items: ['Usa las flechas o la cruceta para moverte entre controles.', 'Pulsa Enter o el botón A para elegir.', 'Pulsa Escape o el botón B para volver.'] },
   ],
   faanTitle: 'Valores en faan',
 };
@@ -397,6 +406,7 @@ const zh: Dict = {
   aiLoading: (p) => `AI 模型加载中：${p}%`,
   aiNote: 'AI 在你的浏览器中运行，发言带有 “AI” 标记。它用英语回复。',
   aiFailed: 'AI 无法在此设备上启动。',
+  settings: '设置',
   help: '帮助',
   close: '关闭',
   back: '返回',
@@ -501,6 +511,7 @@ const zh: Dict = {
     { title: '和别人一起玩', items: ['快速匹配会让你和等待中的玩家同桌。', '可以创建牌桌并设置密码。', '把邀请链接发给朋友。密码请另外发送。', '房主需要保持页面打开。'] },
     { title: '语音和视频', items: ['进入时麦克风和摄像头是关闭的。', '点按钮打开。', '之后同桌玩家能听到或看到你。'] },
     { title: '聊天与 AI', items: ['点“聊天”给同桌玩家发消息。', '房主可以添加 AI 聊天玩家，需要带内置 AI 的 Chrome。', 'AI 会回复消息并点评牌局。它看不到你的牌。'] },
+    { title: '键盘和手柄', items: ['用方向键或十字键在控件间移动。', '按 Enter 或 A 键选择。', '按 Escape 或 B 键返回。'] },
   ],
   faanTitle: '番种分值',
 };
