@@ -3,7 +3,7 @@ import { SEATS } from '../domain/seats.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable, listTables, type ListedTable } from '../infrastructure/tableList.ts';
 import { useT } from './i18n.ts';
-import { SettingsBar, type Settings } from './settings.tsx';
+import { Help, SettingsBar, type Settings } from './settings.tsx';
 
 export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: RoomConfig) => void }) {
   const t = useT();
@@ -42,6 +42,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
     <main className="lobby">
       <div className="top">
         <SettingsBar {...settings} />
+        <Help />
       </div>
       <h1>
         <span aria-hidden>中</span> Mahjong Online

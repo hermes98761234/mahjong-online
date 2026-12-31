@@ -7,7 +7,7 @@ import { Board } from './Board.tsx';
 import { Chat } from './Chat.tsx';
 import { Control } from './Control.tsx';
 import { useT } from './i18n.ts';
-import { SettingsBar, type Settings } from './settings.tsx';
+import { Help, SettingsBar, type Settings } from './settings.tsx';
 import { useAi } from './useAi.ts';
 import { useRoom } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
@@ -111,6 +111,7 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
           <Control ref={chatButton} icon="chat" label={t.chat} aria-pressed={chatOpen} onClick={() => setChatOpen((o) => !o)}>
             {unread > 0 && <span className="badge">{unread}</span>}
           </Control>
+          <Help />
           <Control icon="settings" label={t.settings} popoverTarget="menu" />
           <div id="menu" popover="auto">
             <SettingsBar {...settings} />

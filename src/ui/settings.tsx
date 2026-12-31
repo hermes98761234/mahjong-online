@@ -1,9 +1,11 @@
-// Language, theme and the help page. Kept in the browser.
+// Language and theme (kept in the browser) and the help page.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FAAN, type Yaku } from '../domain/scoring.ts';
+import { Control } from './Control.tsx';
 import { DICTS, I18n, LANG_NAMES, useT, type Lang } from './i18n.ts';
 
-type Theme = 'auto' | 'light' | 'dark';
+const THEMES = ['auto', 'light', 'dark'] as const;
+type Theme = (typeof THEMES)[number];
 export type Settings = { lang: Lang; theme: Theme; setLang: (l: Lang) => void; setTheme: (t: Theme) => void };
 
 const initialLang = (): Lang => {
@@ -36,14 +38,12 @@ export function SettingsBar({ lang, theme, setLang, setTheme }: Settings) {
           </option>
         ))}
       </select>
-      <select aria-label={t.theme} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-        {(['auto', 'light', 'dark'] as const).map((id) => (
-          <option key={id} value={id}>
-            {t.themes[id]}
-          </option>
-        ))}
-      </select>
-      <Help />
+      <Control
+        type="button"
+        icon={theme}
+        label={`${t.theme}: ${t.themes[theme]}`}
+        onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
+      />
     </span>
   );
 }
@@ -54,7 +54,7 @@ const BY_VALUE = [...new Set(Object.values(FAAN))]
   .map((faan) => [faan, (Object.keys(FAAN) as Yaku[]).filter((id) => FAAN[id] === faan)] as const);
 
 /** A native dialog, so help opens over a running game. `#help` in the address opens it too. */
-function Help() {
+export function Help() {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -62,9 +62,7 @@ function Help() {
   }, []);
   return (
     <>
-      <button type="button" onClick={() => ref.current!.showModal()}>
-        {t.help}
-      </button>
+      <Control type="button" icon="help" label={t.help} onClick={() => ref.current!.showModal()} />
       <dialog ref={ref} className="help" aria-label={t.help}>
         <form method="dialog">
           <button>{t.close}</button>
