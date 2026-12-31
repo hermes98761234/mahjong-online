@@ -1,10 +1,10 @@
 // Messages between host and guests, and the port the application needs from a transport.
-import type { Action, SeatView } from '../domain/deal.ts';
+import type { Action, CardRef, SeatView } from '../domain/deal.ts';
 import type { ChatMessage, Player, Summary } from '../domain/table.ts';
 
 export type SeatedPlayer = Player & { peerId: string | null };
 /** `seconds` is the time left to move, or before an automatic start while no deal is running. */
-export type Snapshot = { seat: number; players: SeatedPlayer[]; view: SeatView | null; seconds: number };
+export type Snapshot = { seat: number; players: SeatedPlayer[]; view: SeatView | null; seconds: number; card?: CardRef };
 
 export type ToHost =
   | { type: 'hello'; name: string; token: string; password: string }

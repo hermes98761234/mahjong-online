@@ -306,3 +306,17 @@ header > .ctl::after { left: 0; translate: 0; }
 .rename { display: flex; align-items: flex-end; gap: .5rem; margin-bottom: .8rem; }
 .rename label { flex: 1; display: grid; gap: .25rem; min-width: 0; }
 .rename input { width: 100%; min-width: 0; }
+
+.flower { color: #a3346b; }
+.joker { font-size: calc(var(--tw, 2.6rem) * .66); color: #8a4b08; margin-top: 8%; }
+.lobby textarea { width: 100%; font: .9rem/1.5 ui-monospace, monospace; background: var(--surface, Canvas); color: inherit; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem; }
+.legend { padding-left: 1.1rem; margin: .4rem 0; font-size: .85rem; }
+.cardview { overflow-y: auto; flex: 1; min-height: 0; }
+.cardview section ul { list-style: none; margin: 0; padding: 0; }
+.cardview section li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.cardview small { display: block; opacity: .8; }
+.cardline { display: inline-flex; flex-wrap: wrap; gap: .5rem; font-family: ui-monospace, monospace; letter-spacing: .03em; padding: .1rem .4rem; border-radius: .3rem; background: #f8f4e8; color: #16233a; }
+.cardline .suit-a { color: #1d5fa8; }
+.cardline .suit-b { color: #17763f; }
+.cardline .suit-c { color: #b3261e; }
+.calls .quint, .calls .swap { background: #0f6b5c; color: #fff; }

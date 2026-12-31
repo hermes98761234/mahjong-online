@@ -6,7 +6,7 @@ import type { Tile } from '../domain/tiles.ts';
 export type LogEvent =
   | { type: 'deal' | 'draw' }
   | { type: 'turn' | 'win'; seat: number }
-  | { type: 'discard' | 'chow' | 'pung' | 'kong'; seat: number; tiles: Tile[] };
+  | { type: 'discard' | 'chow' | 'pung' | 'kong' | 'quint'; seat: number; tiles: Tile[] };
 
 /** What happened between two views of the same table. A face-down tile is -1. */
 export function eventsBetween(before: SeatView | null, now: SeatView): LogEvent[] {

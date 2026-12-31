@@ -2,13 +2,14 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { guestSession } from '../application/guest.ts';
 import { hostSession } from '../application/host.ts';
+import type { CardRef } from '../domain/deal.ts';
 import type { ChatMessage } from '../domain/table.ts';
 import type { Denial, HostSession, Link, Session, Snapshot } from '../application/protocol.ts';
 import { newCode, PREFIX, SLOTS } from './ids.ts';
 
 export type RoomConfig = { name: string } & (
-  | { mode: 'solo' }
-  | { mode: 'host'; listed: boolean; password: string; quick: boolean }
+  | { mode: 'solo'; card?: CardRef }
+  | { mode: 'host'; listed: boolean; password: string; quick: boolean; card?: CardRef }
   | { mode: 'join'; code: string; password: string; quick?: boolean }
 );
 export type RoomError = Denial | 'notFound' | 'listFull' | 'unsupported' | 'network' | 'lost';
@@ -86,6 +87,7 @@ export function openRoom(config: RoomConfig, events: Events) {
         peerId,
         password: config.mode === 'host' ? config.password : '',
         autoStart: config.mode === 'host' && config.quick,
+        card: config.mode === 'join' ? undefined : config.card,
       },
       events.onSnapshot,
       events.onChat,

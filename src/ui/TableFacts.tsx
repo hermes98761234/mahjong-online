@@ -13,18 +13,31 @@ export function TableFacts({ snapshot, seats }: { snapshot: Snapshot; seats: rea
     <div className="facts">
       {view && (
         <>
-          <h3>{t.round(t.winds[view.round])}</h3>
+          <h3>{snapshot.card ? t.american : t.round(t.winds[view.round])}</h3>
           <dl>
-            <dt>{t.prevailing}</dt>
-            <dd>
-              <Tile t={27 + view.round} /> {t.winds[view.round]}
-            </dd>
+            {snapshot.card ? (
+              <>
+                <dt>{t.cardName}</dt>
+                <dd>{snapshot.card.name}</dd>
+              </>
+            ) : (
+              <>
+                <dt>{t.prevailing}</dt>
+                <dd>
+                  <Tile t={27 + view.round} /> {t.winds[view.round]}
+                </dd>
+              </>
+            )}
             <dt>{t.dealer}</dt>
             <dd>{nameOf(t, players[view.dealer], view.dealer)}</dd>
             <dt>{t.wall}</dt>
             <dd>{view.wallLeft}</dd>
-            <dt>{t.minimum}</dt>
-            <dd>{t.noMinimum}</dd>
+            {!snapshot.card && (
+              <>
+                <dt>{t.minimum}</dt>
+                <dd>{t.noMinimum}</dd>
+              </>
+            )}
           </dl>
         </>
       )}

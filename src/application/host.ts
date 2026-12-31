@@ -1,5 +1,5 @@
 // Use cases of the hosting browser: seat guests, apply their moves, keep the game moving, publish views.
-import { viewFor } from '../domain/deal.ts';
+import type { CardRef } from '../domain/deal.ts';
 import { SEATS } from '../domain/seats.ts';
 import * as tables from '../domain/table.ts';
 import type { HostSession, Link, Snapshot, ToGuest, ToHost } from './protocol.ts';
@@ -15,6 +15,7 @@ export type HostOptions = {
   peerId: string; // empty when playing alone
   password?: string;
   autoStart?: boolean; // quick match: deal as soon as people have gathered
+  card?: CardRef; // American rules with this card
 };
 
 export function hostSession(
@@ -23,7 +24,7 @@ export function hostSession(
   publishChat: (messages: tables.ChatMessage[]) => void = () => {},
 ) {
   const { peerId: hostPeerId, autoStart } = options;
-  const table = tables.openTable(options.name, options.token, options.password);
+  const table = tables.openTable(options.name, options.token, options.password, options.card);
   let startTimer: ReturnType<typeof setTimeout> | undefined;
   let startAt = 0;
   const links = new Map<number, Link>(); // seat -> connected guest
@@ -89,9 +90,10 @@ export function hostSession(
     }
     const left = (until: number) => Math.ceil((until - Date.now()) / 1000);
     const seconds = key && !bots ? left(deadline) : !table.deal && startTimer ? left(startAt) : 0;
-    const view = (seat: number) => table.deal && viewFor(table.deal, seat);
-    for (const [seat, link] of links) link.send({ type: 'sync', seat, players, view: view(seat), seconds });
-    publish({ seat: 0, players, view: structuredClone(view(0)), seconds });
+    const view = (seat: number) => tables.view(table, seat);
+    const card = table.card;
+    for (const [seat, link] of links) link.send({ type: 'sync', seat, players, view: view(seat), seconds, card });
+    publish({ seat: 0, players, view: structuredClone(view(0)), seconds, card });
   }
 
   function disconnected(link: Link) {

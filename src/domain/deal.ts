@@ -1,4 +1,5 @@
 // Aggregate root: one deal, from the wall to the result. All changes go through `apply`.
+import type { CardHand } from './card.ts';
 import { payments, scoreHand, type Meld, type Yaku } from './scoring.ts';
 import { SEATS, seatAfter } from './seats.ts';
 import { countOf, isSuit, rank, run, shuffledWall, sortTiles, type Tile } from './tiles.ts';
@@ -8,12 +9,18 @@ export type Action =
   | { type: 'chow'; tile: Tile } // tile = lowest tile of the run
   | { type: 'pung' }
   | { type: 'kong'; tile: Tile }
+  | { type: 'quint' }
   | { type: 'hu' }
-  | { type: 'pass' };
+  | { type: 'pass' }
+  // American only: the Charleston, and taking a joker back from an exposed set.
+  | { type: 'pass3'; tiles: Tile[] }
+  | { type: 'stop' }
+  | { type: 'swap'; seat: number; meld: number; tile: Tile };
 
 export type Result =
   | { winner: null }
-  | { winner: number; from: number | null; faan: number; yaku: Yaku[]; hand: Tile[]; delta: number[] };
+  // `line` and `jokerless` are American: the hand on the card, with `faan` holding its points.
+  | { winner: number; from: number | null; faan: number; yaku: Yaku[]; hand: Tile[]; delta: number[]; line?: string; jokerless?: boolean };
 
 export type Deal = {
   wall: Tile[];
@@ -24,12 +31,19 @@ export type Deal = {
   dealer: number;
   round: number; // prevailing wind, 0-3
   turn: number;
-  phase: 'discard' | 'claim' | 'over';
+  phase: 'pass' | 'discard' | 'claim' | 'over';
   drawn: Tile | null; // tile the current player just drew
   last: { seat: number; tile: Tile } | null; // discard open for claims
   claims: (Action | undefined)[];
   result: Result | null;
+  american?: {
+    card: CardRef;
+    hands: CardHand[];
+    step: number; // Charleston pass, 0-5
+    chosen: (Tile[] | 'stop' | undefined)[];
+  };
 };
+export type CardRef = { name: string; text: string };
 
 function remove(hand: Tile[], tile: Tile, n = 1) {
   for (; n > 0; n--) hand.splice(hand.indexOf(tile), 1);
@@ -192,7 +206,7 @@ export function apply(s: Deal, seat: number, a: Action): boolean {
 }
 
 /** What one seat is allowed to see. Opponents' hands stay on the host. */
-export function viewFor(s: Deal, seat: number) {
+export function viewFor(s: Deal, seat: number, actions = legalActions(s, seat)) {
   const r = s.result;
   return {
     hand: s.hands[seat],
@@ -210,8 +224,10 @@ export function viewFor(s: Deal, seat: number) {
     wallLeft: s.wall.length,
     drawn: s.turn === seat ? s.drawn : null,
     last: s.last,
-    actions: legalActions(s, seat),
+    actions,
     result: r,
+    // The Charleston step is public. What others chose to pass is not.
+    american: s.american && { step: s.american.step },
   };
 }
 export type SeatView = ReturnType<typeof viewFor>;

@@ -53,6 +53,26 @@ Its messages are marked **AI**.
 
 ## Rules
 
+Choose the game on the start page: **Hong Kong** or **American**.
+
+### American
+
+152 tiles with flowers and jokers, the Charleston, pungs to quints, joker swaps, and winning hands from a card. The game ships with its own original card. It does not include the card of any league or publisher.
+
+If you own a card, type its hands under **Your American cards**. It stays in your browser, and the players at your table can see it. One hand on each line:
+
+```
+# Section name
+~ FF 1111a 2222a 3333a =25
+FF 11a 11b NN EE WW SS =50 C
+```
+
+`a`, `b`, `c` are three different suits, `D` is the dragon of a suit, `F` a flower, `N E W S` winds, `R G 0` dragons. `~` lets the numbers move up together, `C` means concealed, `=50` sets the points.
+
+A discarder pays double, a self-drawn win is paid double by all, and a hand without jokers that could have had them scores double.
+
+### Hong Kong
+
 136 tiles (no flowers). A winning hand is four sets and a pair, seven pairs, or thirteen orphans.
 Any player may claim a discard for a pung, kong or win; only the next player may claim it for a chow.
 A win beats a pung or kong, which beats a chow. The dealer stays after winning or after a drawn hand.

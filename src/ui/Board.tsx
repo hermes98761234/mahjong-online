@@ -1,9 +1,11 @@
 // The table during a deal, and the result of the deal.
 import { useEffect, useRef, useState } from 'react';
+import { PASSES } from '../domain/american.ts';
 import type { Action } from '../domain/deal.ts';
 import { FAAN, meldTiles, type Meld } from '../domain/scoring.ts';
 import { SEATS, seatAfter } from '../domain/seats.ts';
-import { rank } from '../domain/tiles.ts';
+import { JOKER, rank } from '../domain/tiles.ts';
+import { CardLine } from './cards.tsx';
 import { Countdown } from './Countdown.tsx';
 import { tileName, useT } from './i18n.ts';
 import { Avatar, nameOf, type Media } from './players.tsx';
@@ -14,8 +16,8 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   const t = useT();
   const { players, seat, view, seconds } = room.snapshot!;
   const v = view!;
-  const [selected, setSelected] = useState<number | null>(null); // index in hand
-  useEffect(() => setSelected(null), [v.hand.join()]);
+  const [picked, setPicked] = useState<number[]>([]); // indexes in hand
+  useEffect(() => setPicked([]), [v.hand.join(), v.american?.step]);
   const board = useRef<HTMLElement>(null);
   // Give keyboard and gamepad players a starting point, without taking focus from another control.
   const waitingOnMe = v.actions.map((a) => a.type).join();
@@ -29,10 +31,16 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   }, [waitingOnMe]);
 
   const canDiscard = v.actions.some((a) => a.type === 'discard');
-  const calls = v.actions.filter((a) => a.type !== 'discard');
-  const discard = (tile: number) => room.act({ type: 'discard', tile });
-  // First tap selects, second tap discards, so a stray touch never throws a tile away.
-  const tap = (i: number) => (selected === i ? discard(v.hand[i]) : setSelected(i));
+  const passing = v.actions.some((a) => a.type === 'pass3'); // the Charleston
+  const calls = v.actions.filter((a) => a.type !== 'discard' && a.type !== 'pass3');
+  // Charleston: pick three. Otherwise the first tap selects and the second discards, so a stray touch throws nothing away.
+  const tap = (i: number) => {
+    if (passing) {
+      if (v.hand[i] === JOKER) return;
+      setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].slice(-3)));
+    } else if (picked[0] === i) room.act({ type: 'discard', tile: v.hand[i] });
+    else setPicked([i]);
+  };
 
   const hand = v.hand.map((tile, i) => ({ tile, i }));
   if (v.drawn !== null) {
@@ -46,7 +54,11 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
     if (a.type === 'pass') return t.pass;
     if (a.type === 'pung') return t.pung;
     if (a.type === 'chow') return `${t.chow} ${rank(a.tile) + 1}-${rank(a.tile) + 3}`;
-    return `${t.kong} ${tileName(t, a.tile)}`;
+    if (a.type === 'quint') return t.quint;
+    if (a.type === 'stop') return t.stopPassing;
+    if (a.type === 'swap') return `${t.takeJoker} ${tileName(t, a.tile)}`;
+    if (a.type === 'kong') return `${t.kong} ${tileName(t, a.tile)}`;
+    return '';
   };
 
   // The tiles a claim puts on the table, shown on its button.
@@ -54,6 +66,8 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
     if (a.type === 'chow') return [a.tile, a.tile + 1, a.tile + 2];
     if (a.type === 'pung') return Array<number>(3).fill(v.last!.tile);
     if (a.type === 'kong') return Array<number>(4).fill(a.tile);
+    if (a.type === 'quint') return Array<number>(5).fill(v.last!.tile);
+    if (a.type === 'swap') return [JOKER];
     return [];
   };
   const around = SEATS.map((offset) => ({ offset, i: seatAfter(seat, offset) })); // 0 = me, then anticlockwise
@@ -105,7 +119,7 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             ))}
             <div className="center">
               {v.last && <Tile t={v.last.tile} className="fresh" />}
-              <b>{t.round(t.winds[v.round])}</b>
+              <b>{room.snapshot!.card ? t.american : t.round(t.winds[v.round])}</b>
               <span>{t.tilesLeft(v.wallLeft)}</span>
             </div>
           </div>
@@ -126,7 +140,17 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
               )}
             </button>
           ))}
-          {canDiscard && <span>{selected === null ? t.yourTurn : t.tapAgain}</span>}
+          {passing && (
+            <button
+              className="primary"
+              disabled={picked.length !== 3}
+              onClick={() => room.act({ type: 'pass3', tiles: picked.map((i) => v.hand[i]) })}
+            >
+              {t.passTiles[PASSES[v.american!.step] - 1]}
+            </button>
+          )}
+          {v.phase === 'pass' && <span>{passing ? t.pickThree : t.waitingPass}</span>}
+          {canDiscard && <span>{picked.length ? t.tapAgain : t.yourTurn}</span>}
         </div>
         <Countdown seconds={seconds} reset={room.snapshot} />
       </div>
@@ -137,8 +161,8 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             <Tile
               key={i}
               t={tile}
-              onClick={canDiscard ? () => tap(i) : null}
-              className={`${selected === i ? 'selected' : ''} ${v.drawn !== null && k === hand.length - 1 ? 'drawn' : ''}`}
+              onClick={canDiscard || (passing && tile !== JOKER) ? () => tap(i) : null}
+              className={`${picked.includes(i) ? 'selected' : ''} ${v.drawn !== null && k === hand.length - 1 ? 'drawn' : ''}`}
             />
           ))}
         </div>
@@ -188,7 +212,14 @@ function ResultCard({ room, isHost }: { room: Room; isHost: boolean }) {
           <div className="melds">
             <Melds melds={view!.melds[r.winner]} />
           </div>
-          <p>{r.yaku.map((id) => `${t.yaku[id]} +${FAAN[id]}`).join(' · ') || t.chicken}</p>
+          {r.line ? (
+            <p>
+              <CardLine text={r.line} /> {t.points(r.faan)}
+              {r.jokerless && ` · ${t.jokerless}`}
+            </p>
+          ) : (
+            <p>{r.yaku.map((id) => `${t.yaku[id]} +${FAAN[id]}`).join(' · ') || t.chicken}</p>
+          )}
           <ul>
             {players.map((p, i) => (
               <li key={i}>

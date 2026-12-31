@@ -1,4 +1,5 @@
 // Tiles drawn with HTML/CSS, so they look the same without a mahjong font.
+import { FLOWER, JOKER } from '../domain/tiles.ts';
 import { tileName, useT } from './i18n.ts';
 
 const NUMERALS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -7,6 +8,8 @@ const HONORS = ['東', '南', '西', '北', '中', '發', ''];
 const PIPS = ['5', '28', '357', '1379', '13579', '134679', '1345679', '12346789', '123456789'];
 
 function Face({ t }: { t: number }) {
+  if (t === FLOWER) return <span className="honor flower">花</span>;
+  if (t === JOKER) return <span className="joker">★</span>;
   if (t >= 27) return <span className={`honor h${t - 27}`}>{HONORS[t - 27]}</span>;
   const r = t % 9;
   if (t < 9)
@@ -34,7 +37,7 @@ export function Tile({ t, onClick, className = '' }: Props) {
   const body = t >= 0 && (
     <>
       <Face t={t} />
-      <small>{t < 27 ? (t % 9) + 1 : 'ESWNRGW'[t - 27]}</small>
+      <small>{t < 27 ? (t % 9) + 1 : 'ESWNRGWFJ'[t - 27]}</small>
     </>
   );
   return onClick !== undefined ? (

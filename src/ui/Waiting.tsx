@@ -12,6 +12,7 @@ export function Waiting({ room, media, isHost, quick }: Props) {
   return (
     <main className="waiting">
       <h2>{t.waitingTitle}</h2>
+      <p>{room.snapshot!.card ? `${t.american}: ${room.snapshot!.card.name}` : t.hongKong}</p>
       {quick && <p role="status">{seconds ? <Countdown seconds={seconds} reset={room.snapshot} text={t.startsIn} /> : t.searchingPlayers}</p>}
       <ul>
         {players.map((p, i) => (

@@ -1,14 +1,15 @@
 // Domain service: does a hand win, what is it worth, and who pays.
 import { SEATS } from './seats.ts';
-import { isSuit, rank, run, type Tile } from './tiles.ts';
+import { isSuit, JOKER, rank, run, type Tile } from './tiles.ts';
 
 const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
 
-export type Meld = { type: 'chow' | 'pung' | 'kong'; tile: Tile; concealed?: boolean };
+export type Meld = { type: 'chow' | 'pung' | 'kong' | 'quint'; tile: Tile; concealed?: boolean; jokers?: number };
+export const MELD_SIZE = { chow: 3, pung: 3, kong: 4, quint: 5 };
 
 /** The tiles a meld shows. */
-export const meldTiles = ({ type, tile }: Meld): Tile[] =>
-  type === 'chow' ? run(tile) : Array<Tile>(type === 'pung' ? 3 : 4).fill(tile);
+export const meldTiles = ({ type, tile, jokers = 0 }: Meld): Tile[] =>
+  type === 'chow' ? run(tile) : [...Array<Tile>(MELD_SIZE[type] - jokers).fill(tile), ...Array<Tile>(jokers).fill(JOKER)];
 
 /** What each scoring pattern is worth. */
 export const FAAN = {

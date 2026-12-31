@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SEATS } from '../domain/seats.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable, listTables, type ListedTable } from '../infrastructure/tableList.ts';
+import { CardEditor, GameSelect, useGame } from './cards.tsx';
 import { useT } from './i18n.ts';
 import { Help, SettingsBar, type Settings } from './settings.tsx';
 
@@ -14,6 +15,8 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
   const [tables, setTables] = useState<ListedTable[] | null>(null); // null while searching
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
+  const games = useGame();
+  const { card } = games;
 
   const me = () => {
     const clean = name.trim() || t.player;
@@ -33,9 +36,9 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
 
   const quickMatch = async () => {
     setBusy(true);
-    const open = await findOpenTable();
+    const open = await findOpenTable(!!card);
     if (open) join(open.code, true);
-    else onEnter({ mode: 'host', name: me(), listed: true, password: '', quick: true });
+    else onEnter({ mode: 'host', name: me(), listed: true, password: '', quick: true, card });
   };
 
   return (
@@ -53,11 +56,13 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
         <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} placeholder={t.player} />
       </label>
 
+      <GameSelect {...games} />
+
       <button className="primary big" autoFocus disabled={busy} onClick={quickMatch}>
         {busy ? t.searching : t.quickMatch}
         <small>{t.quickMatchHint}</small>
       </button>
-      <button className="big" onClick={() => onEnter({ mode: 'solo', name: me() })}>
+      <button className="big" onClick={() => onEnter({ mode: 'solo', name: me(), card })}>
         {t.playBots}
         <small>{t.playBotsHint}</small>
       </button>
@@ -83,7 +88,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
                   {x.host}
                 </b>
                 <small>
-                  {t.seats(x.humans)} · {x.started ? t.inPlay : t.waiting}
+                  {x.american ? t.american : t.hongKong} · {t.seats(x.humans)} · {x.started ? t.inPlay : t.waiting}
                 </small>
               </span>
               <button onClick={() => join(x.code)} disabled={x.humans >= SEATS.length}>
@@ -99,7 +104,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onEnter({ mode: 'host', name: me(), listed, password, quick: false });
+            onEnter({ mode: 'host', name: me(), listed, password, quick: false, card });
           }}
         >
           <label className="check">
@@ -130,6 +135,7 @@ export function Lobby({ settings, onEnter }: { settings: Settings; onEnter: (c: 
           <button disabled={!code.trim()}>{t.join}</button>
         </form>
       </details>
+      <CardEditor {...games} />
     </main>
   );
 }
