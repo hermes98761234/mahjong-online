@@ -16,15 +16,16 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
   const v = view!;
   const [selected, setSelected] = useState<number | null>(null); // index in hand
   useEffect(() => setSelected(null), [v.hand.join()]);
-  const mine = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLElement>(null);
   // Give keyboard and gamepad players a starting point, without taking focus from another control.
   const waitingOnMe = v.actions.map((a) => a.type).join();
   useEffect(() => {
     const now = document.activeElement;
-    if (!waitingOnMe || (now && now !== document.body && !mine.current!.contains(now))) return;
+    if (!waitingOnMe || (now && now !== document.body && !board.current!.contains(now))) return;
     // In order of preference: a comma list would give the first one on the page instead.
-    const target = ['.pass', '.drawn', 'button.tile'].map((s) => mine.current!.querySelector<HTMLElement>(s)).find(Boolean);
+    const target = ['.pass', '.drawn', 'button.tile'].map((s) => board.current!.querySelector<HTMLElement>(s)).find(Boolean);
     target?.focus({ preventScroll: true });
+    board.current!.querySelector('.mine')!.scrollIntoView({ block: 'nearest' }); // large sizes scroll
   }, [waitingOnMe]);
 
   const canDiscard = v.actions.some((a) => a.type === 'discard');
@@ -48,10 +49,19 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
     return `${t.kong} ${tileName(t, a.tile)}`;
   };
 
+  // The tiles a claim puts on the table, shown on its button.
+  const claimed = (a: Action) => {
+    if (a.type === 'chow') return [a.tile, a.tile + 1, a.tile + 2];
+    if (a.type === 'pung') return Array<number>(3).fill(v.last!.tile);
+    if (a.type === 'kong') return Array<number>(4).fill(a.tile);
+    return [];
+  };
+  const around = SEATS.map((offset) => ({ offset, i: seatAfter(seat, offset) })); // 0 = me, then anticlockwise
+  const newest = (i: number, k: number) => (v.last?.seat === i && k === v.discards[i].length - 1 ? 'fresh' : '');
+
   return (
-    <main className="board">
-      {SEATS.map((offset) => {
-        const i = seatAfter(seat, offset);
+    <main className="board" ref={board}>
+      {around.map(({ offset, i }) => {
         const p = players[i];
         const active = v.phase === 'discard' && v.turn === i;
         return (
@@ -71,39 +81,57 @@ export function Board({ room, media, isHost }: { room: Room; media: Media; isHos
             <div className="melds">
               <Melds melds={v.melds[i]} />
             </div>
-            {offset !== 0 && (
-              <div className="backs" role="img" aria-label={t.tiles(v.handSizes[i])}>
-                <b aria-hidden>{v.handSizes[i]}×</b>
-                {Array.from({ length: v.handSizes[i] }, (_, k) => (
-                  <Tile key={k} t={-1} />
-                ))}
-              </div>
-            )}
-            <div className="pond" aria-label={t.discards(nameOf(t, p, i))}>
-              {v.discards[i].map((tile, k) => (
-                <Tile key={k} t={tile} className={v.last?.seat === i && k === v.discards[i].length - 1 ? 'fresh' : ''} />
-              ))}
-            </div>
           </section>
         );
       })}
 
-      <div className="center">
-        <b>{t.round(t.winds[v.round])}</b>
-        <span>{t.tilesLeft(v.wallLeft)}</span>
-        {v.last && <Tile t={v.last.tile} className="fresh" />}
-        <Countdown seconds={seconds} reset={room.snapshot} />
+      <div className="tablewrap">
+        <div className="table">
+          {/* The other hands stand face down along their side of the table. */}
+          {around.slice(1).map(({ offset, i }) => (
+            <div key={i} className={`wall side${offset}`} role="img" aria-label={`${nameOf(t, players[i], i)}: ${t.tiles(v.handSizes[i])}`}>
+              {Array.from({ length: v.handSizes[i] }, (_, k) => (
+                <i key={k} />
+              ))}
+            </div>
+          ))}
+          <div className="felt">
+            {around.map(({ offset, i }) => (
+              <div key={i} className={`pond side${offset}`} role="group" aria-label={t.discards(nameOf(t, players[i], i))}>
+                {v.discards[i].map((tile, k) => (
+                  <Tile key={k} t={tile} className={newest(i, k)} />
+                ))}
+              </div>
+            ))}
+            <div className="center">
+              {v.last && <Tile t={v.last.tile} className="fresh" />}
+              <b>{t.round(t.winds[v.round])}</b>
+              <span>{t.tilesLeft(v.wallLeft)}</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="mine" ref={mine}>
+      <div className="act">
         <div className="calls">
           {calls.map((a, k) => (
-            <button key={k} className={a.type === 'hu' ? 'primary' : a.type} onClick={() => room.act(a)}>
+            <button key={k} className={a.type === 'hu' ? 'primary' : a.type} aria-label={label(a)} onClick={() => room.act(a)}>
               {label(a)}
+              {claimed(a).length > 0 && (
+                <span className="preview" aria-hidden>
+                  {claimed(a).map((tile, n) => (
+                    <Tile key={n} t={tile} />
+                  ))}
+                </span>
+              )}
             </button>
           ))}
           {canDiscard && <span>{selected === null ? t.yourTurn : t.tapAgain}</span>}
         </div>
+        <Countdown seconds={seconds} reset={room.snapshot} />
+      </div>
+
+      <div className="mine">
         <div className="hand">
           {hand.map(({ tile, i }, k) => (
             <Tile

@@ -23,8 +23,9 @@ help page. The English text follows Simplified Technical English (ASD-STE100) pr
 
 ## Screens and controls
 
-The layout scales from a phone to a wide monitor. In landscape the table has the side players in columns; in
-portrait it stacks. You can play with a mouse, touch, keyboard or gamepad:
+The table is in the middle, with each player's discards in front of their side. In landscape the player cards are
+beside the table; in portrait they are above it. The size button (normal, large, extra large) makes text and tiles
+bigger; at the larger sizes the page scrolls. You can play with a mouse, touch, keyboard or gamepad:
 
 | Action | Keyboard | Gamepad |
 |---|---|---|

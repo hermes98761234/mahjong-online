@@ -6,7 +6,17 @@ import { DICTS, I18n, LANG_NAMES, useT, type Lang } from './i18n.ts';
 
 const THEMES = ['auto', 'light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];
-export type Settings = { lang: Lang; theme: Theme; setLang: (l: Lang) => void; setTheme: (t: Theme) => void };
+const SIZES = ['normal', 'large', 'huge'] as const; // larger text and tiles, for players who need them
+type Size = (typeof SIZES)[number];
+const after = <T,>(list: readonly T[], now: T) => list[(list.indexOf(now) + 1) % list.length];
+export type Settings = {
+  lang: Lang;
+  theme: Theme;
+  size: Size;
+  setLang: (l: Lang) => void;
+  setTheme: (t: Theme) => void;
+  setSize: (s: Size) => void;
+};
 
 const initialLang = (): Lang => {
   const wanted = localStorage.getItem('mj-lang') ?? navigator.language.slice(0, 2);
@@ -16,6 +26,11 @@ const initialLang = (): Lang => {
 export function SettingsProvider({ children }: { children: (s: Settings) => ReactNode }) {
   const [lang, setLang] = useState(initialLang);
   const [theme, setTheme] = useState((localStorage.getItem('mj-theme') ?? 'auto') as Theme);
+  const [size, setSize] = useState((localStorage.getItem('mj-size') ?? 'normal') as Size);
+  useEffect(() => {
+    localStorage.setItem('mj-size', size);
+    document.documentElement.dataset.size = size;
+  }, [size]);
   useEffect(() => {
     localStorage.setItem('mj-lang', lang);
     document.documentElement.lang = lang;
@@ -24,10 +39,10 @@ export function SettingsProvider({ children }: { children: (s: Settings) => Reac
     localStorage.setItem('mj-theme', theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  return <I18n.Provider value={DICTS[lang]}>{children({ lang, theme, setLang, setTheme })}</I18n.Provider>;
+  return <I18n.Provider value={DICTS[lang]}>{children({ lang, theme, size, setLang, setTheme, setSize })}</I18n.Provider>;
 }
 
-export function SettingsBar({ lang, theme, setLang, setTheme }: Settings) {
+export function SettingsBar({ lang, theme, size, setLang, setTheme, setSize }: Settings) {
   const t = useT();
   return (
     <span className="settings">
@@ -42,8 +57,9 @@ export function SettingsBar({ lang, theme, setLang, setTheme }: Settings) {
         type="button"
         icon={theme}
         label={`${t.theme}: ${t.themes[theme]}`}
-        onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}
+        onClick={() => setTheme(after(THEMES, theme))}
       />
+      <Control type="button" icon="size" label={`${t.size}: ${t.sizes[size]}`} onClick={() => setSize(after(SIZES, size))} />
     </span>
   );
 }
