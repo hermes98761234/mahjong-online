@@ -1,6 +1,6 @@
 # 中 Mahjong Online
 
-Four-player mahjong in the browser, with live voice and video. No game server, no accounts.
+Four-player mahjong in the browser, with live voice, video and chat. No game server, no accounts.
 
 **Play: https://hermes98761234.github.io/mahjong-online/**
 
@@ -20,6 +20,18 @@ Microphone and camera are off until you turn them on. Tap a tile once to select 
 
 The interface comes in English, Українська, Español and 中文, with light, dark and automatic themes and a built-in
 help page. The English text follows Simplified Technical English (ASD-STE100) principles.
+
+## Chat and AI
+
+Everyone at a table can chat. A host who uses Chrome with the built-in
+[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano) can switch on an **AI chat player**
+in the chat panel. It greets the table, replies to messages and comments on wins, speaking as one of the bots.
+Its messages are marked **AI**.
+
+- The model runs on the host's computer. Chrome downloads it once, and needs a capable desktop machine.
+- It is off until the host switches it on. The switch is hidden in browsers without the API.
+- It sees the chat and who won, never anyone's tiles.
+- It can write English, Spanish, Japanese, German and French. With other interface languages it writes English.
 
 ## Rules
 
@@ -52,7 +64,7 @@ The code follows Domain-Driven Design; dependencies point inward. Terms are defi
 ```
 src/domain/          Table and Deal aggregates, tiles, scoring, bot (no dependencies)
 src/application/     host and guest use cases, protocol and transport port
-src/infrastructure/  PeerJS rooms and table list, camera and microphone
+src/infrastructure/  PeerJS rooms and table list, camera and microphone, Chrome's AI
 src/ui/              React interface
 ```
 

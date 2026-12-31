@@ -7,6 +7,7 @@ import type { HostSession, Link, Snapshot, ToGuest, ToHost } from './protocol.ts
 const TURN_SECONDS = 45;
 const BOT_DELAY_MS = 800;
 const AUTO_START_SECONDS = 15;
+const CHAT_GAP_MS = 700; // one person cannot flood the table
 
 export type HostOptions = {
   name: string;
@@ -16,7 +17,11 @@ export type HostOptions = {
   autoStart?: boolean; // quick match: deal as soon as people have gathered
 };
 
-export function hostSession(options: HostOptions, publish: (s: Snapshot) => void) {
+export function hostSession(
+  options: HostOptions,
+  publish: (s: Snapshot) => void,
+  publishChat: (messages: tables.ChatMessage[]) => void = () => {},
+) {
   const { peerId: hostPeerId, autoStart } = options;
   const table = tables.openTable(options.name, options.token, options.password);
   let startTimer: ReturnType<typeof setTimeout> | undefined;
@@ -24,6 +29,21 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
   const links = new Map<number, Link>(); // seat -> connected guest
   const seatOf = (link: Link) => [...links].find(([, l]) => l === link)?.[0];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let timerKey = ''; // what the running timer waits for
+  let deadline = 0;
+  const lastSaid = new Map<number, number>();
+
+  function chat(seat: number | null, text: string, ai = false) {
+    if (!tables.post(table, seat, text, ai)) return;
+    for (const link of links.values()) link.send({ type: 'chat', messages: table.chat });
+    publishChat([...table.chat]);
+  }
+
+  function talk(seat: number, text: string) {
+    if (Date.now() - (lastSaid.get(seat) ?? 0) < CHAT_GAP_MS) return;
+    lastSaid.set(seat, Date.now());
+    chat(seat, text);
+  }
 
   function cancelCountdown() {
     clearTimeout(startTimer);
@@ -44,28 +64,34 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
   }
 
   function sync() {
-    clearTimeout(timer);
     gather();
     const players = tables.players(table).map((p, i) => ({
       ...p,
       peerId: i === 0 ? hostPeerId : (links.get(i)?.peerId ?? null),
     }));
     const { seats, bots } = tables.pending(table);
-    const countdown = !table.deal && startTimer ? Math.ceil((startAt - Date.now()) / 1000) : 0;
     // Nobody waits for a player who is alone with the bots, so there is no time limit.
     const timed = !!hostPeerId;
-    const seconds = seats.length && !bots && timed ? TURN_SECONDS : countdown;
+    // A player who joins or turns a camera on must not restart the clock, so it restarts only for a new move.
+    const key = seats.length && (bots || timed) ? `${table.moves}:${bots}:${seats}` : '';
+    if (key !== timerKey) {
+      clearTimeout(timer);
+      timerKey = key;
+      const delay = bots ? BOT_DELAY_MS : TURN_SECONDS * 1000;
+      deadline = Date.now() + delay;
+      if (key) {
+        timer = setTimeout(() => {
+          timerKey = '';
+          tables.autoPlay(table, seats);
+          sync();
+        }, delay);
+      }
+    }
+    const left = (until: number) => Math.ceil((until - Date.now()) / 1000);
+    const seconds = key && !bots ? left(deadline) : !table.deal && startTimer ? left(startAt) : 0;
     const view = (seat: number) => table.deal && viewFor(table.deal, seat);
     for (const [seat, link] of links) link.send({ type: 'sync', seat, players, view: view(seat), seconds });
     publish({ seat: 0, players, view: structuredClone(view(0)), seconds });
-    if (!seats.length || (!bots && !timed)) return;
-    timer = setTimeout(
-      () => {
-        tables.autoPlay(table, seats);
-        sync();
-      },
-      bots ? BOT_DELAY_MS : TURN_SECONDS * 1000,
-    );
   }
 
   function disconnected(link: Link) {
@@ -86,6 +112,9 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
       const free = tables.join(table, String(msg.name), String(msg.token), String(msg.password ?? ''));
       if (typeof free !== 'number') return link.send({ type: 'denied', reason: free } satisfies ToGuest);
       links.set(free, link);
+      link.send({ type: 'chat', messages: table.chat });
+    } else if (msg?.type === 'chat' && seat !== undefined) {
+      return talk(seat, String(msg.text ?? ''));
     } else if (msg?.type === 'action' && seat !== undefined) {
       if (!msg.action || !tables.act(table, seat, msg.action)) return;
     } else if (msg?.type === 'media' && seat !== undefined) {
@@ -101,6 +130,8 @@ export function hostSession(options: HostOptions, publish: (s: Snapshot) => void
       sync();
     },
     start: () => tables.startDeal(table) && sync(),
+    say: (text) => talk(0, text),
+    sayAsAi: (seat, text) => chat(seat, text, true),
   };
 
   return {

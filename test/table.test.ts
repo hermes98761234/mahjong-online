@@ -67,3 +67,24 @@ test('domain depends on nothing outside itself', () => {
       assert.ok(from.startsWith('./'), `${file} imports ${from}`);
   }
 });
+
+test('chat reaches everyone, is trimmed and rate limited, and does not restart the turn clock', (ctx) => {
+  ctx.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const inbox: ToGuest[] = [];
+  let seconds = 0;
+  const host = hostSession({ name: 'Host', token: 'h', peerId: 'p' }, (s) => (seconds = s.seconds));
+  const link: Link = { peerId: 'g', send: (m) => inbox.push(m as ToGuest) };
+  host.received(link, { type: 'hello', name: 'Ann', token: 'a' });
+  host.start();
+  ctx.mock.timers.tick(10_000);
+  host.setMedia(true, false);
+  assert.equal(seconds, 35);
+  ctx.mock.timers.tick(1000);
+  host.received(link, { type: 'chat', text: '  hi  ' });
+  host.received(link, { type: 'chat', text: 'flood' });
+  host.received(link, { type: 'chat', text: 'x', ai: true, seat: 0 });
+  const chat = inbox.findLast((m) => m.type === 'chat')!;
+  assert.ok(chat.type === 'chat');
+  assert.deepEqual(chat.messages, [{ id: 1, seat: 1, name: 'Ann', ai: false, text: 'hi' }]);
+  host.close();
+});

@@ -2,6 +2,7 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { guestSession } from '../application/guest.ts';
 import { hostSession } from '../application/host.ts';
+import type { ChatMessage } from '../domain/table.ts';
 import type { Denial, HostSession, Link, Session, Snapshot } from '../application/protocol.ts';
 import { newCode, PREFIX, SLOTS } from './ids.ts';
 
@@ -17,6 +18,7 @@ type Events = {
   onPeer: (peer: Peer) => void;
   onCode: (code: string) => void;
   onSnapshot: (s: Snapshot) => void;
+  onChat: (messages: ChatMessage[]) => void;
   onError: (error: RoomError) => void;
 };
 
@@ -86,6 +88,7 @@ export function openRoom(config: RoomConfig, events: Events) {
         autoStart: config.mode === 'host' && config.quick,
       },
       events.onSnapshot,
+      events.onChat,
     );
     const guard = (e: Event) => host.inProgress() && e.preventDefault();
     addEventListener('beforeunload', guard);
@@ -136,7 +139,7 @@ export function openRoom(config: RoomConfig, events: Events) {
       if (!done && !closed) events.onError(error);
       done = true;
     };
-    const guest = guestSession({ name: config.name, token: myToken(), password }, events.onSnapshot, fail);
+    const guest = guestSession({ name: config.name, token: myToken(), password }, events.onSnapshot, fail, events.onChat);
     events.onSession(guest);
     events.onCode(code);
     const p = (peer = new Peer());

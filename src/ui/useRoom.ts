@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type Peer from 'peerjs';
+import type { ChatMessage } from '../domain/table.ts';
 import type { HostSession, Session, Snapshot } from '../application/protocol.ts';
 import { openRoom, type RoomConfig, type RoomError } from '../infrastructure/peerRoom.ts';
 
-export type Room = HostSession & { peer: Peer | null; code: string; snapshot: Snapshot | null; error: RoomError | null };
+export type Room = HostSession & { peer: Peer | null; code: string; snapshot: Snapshot | null; error: RoomError | null; chat: ChatMessage[] };
 
 /** `config` must not change for the life of the component. */
 export function useRoom(config: RoomConfig): Room {
@@ -11,6 +12,7 @@ export function useRoom(config: RoomConfig): Room {
   const [error, setError] = useState<RoomError | null>(null);
   const [peer, setPeer] = useState<Peer | null>(null);
   const [code, setCode] = useState('');
+  const [chat, setChat] = useState<ChatMessage[]>([]);
   const session = useRef<Session | HostSession | null>(null);
 
   useEffect(
@@ -20,6 +22,7 @@ export function useRoom(config: RoomConfig): Room {
         onPeer: setPeer,
         onCode: setCode,
         onSnapshot: setSnapshot,
+        onChat: setChat,
         onError: setError,
       }),
     [config],
@@ -30,9 +33,12 @@ export function useRoom(config: RoomConfig): Room {
     code,
     snapshot,
     error,
+    chat,
+    say: (text) => session.current?.say(text),
+    // A guest has no sayAsAi() or start(), and the interface offers them to the host only.
+    sayAsAi: (seat, text) => session.current && 'sayAsAi' in session.current && session.current.sayAsAi(seat, text),
     act: (action) => session.current?.act(action),
     setMedia: (audio, video) => session.current?.setMedia(audio, video),
-    // A guest has no start(), and the interface offers it to the host only.
     start: () => session.current && 'start' in session.current && session.current.start(),
   };
 }

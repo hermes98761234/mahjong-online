@@ -29,7 +29,11 @@ _Avoid_: client, peer
 
 **Bot**:
 The automatic player for a seat with no person present.
-_Avoid_: AI, computer
+_Avoid_: AI, computer (the AI companion is a different thing)
+
+**AI companion**:
+The optional language model that chats at a table, speaking as a bot. It does not play tiles.
+_Avoid_: bot (a bot plays tiles)
 
 **Deal**:
 One hand of play, from the shuffled wall to a win or an exhausted wall.

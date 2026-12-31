@@ -4,8 +4,10 @@ import { useMedia } from '../infrastructure/media.ts';
 import type { RoomConfig } from '../infrastructure/peerRoom.ts';
 import { findOpenTable } from '../infrastructure/tableList.ts';
 import { Board } from './Board.tsx';
+import { Chat } from './Chat.tsx';
 import { useT } from './i18n.ts';
 import { SettingsBar, type Settings } from './settings.tsx';
+import { useAi } from './useAi.ts';
 import { useRoom } from './useRoom.ts';
 import { Waiting } from './Waiting.tsx';
 
@@ -32,6 +34,12 @@ type Props = { config: RoomConfig; settings: Settings; onEnter: (c: RoomConfig) 
 export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
   const t = useT();
   const room = useRoom(config);
+  const ai = useAi(room, settings.lang);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [readId, setReadId] = useState(0);
+  const lastId = room.chat.at(-1)?.id ?? 0;
+  if (chatOpen && readId !== lastId) setReadId(lastId);
+  const unread = room.chat.filter((m) => m.id > readId).length;
   const { snapshot, code } = room;
   const solo = config.mode === 'solo';
   const isHost = config.mode !== 'join';
@@ -79,6 +87,10 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
         <strong>{t.table(code)}</strong>
         {!solo && <CopyInvite code={code} />}
         <span className="spacer" />
+        <button aria-pressed={chatOpen} onClick={() => setChatOpen((o) => !o)}>
+          💬 {t.chat}
+          {unread > 0 && <span className="badge">{unread}</span>}
+        </button>
         {!solo && (
           <>
             <button aria-pressed={media.wanted.audio} onClick={() => media.toggle('audio')}>
@@ -103,6 +115,7 @@ export function TableScreen({ config, settings, onEnter, onLeave }: Props) {
           {t.deviceError[media.error.device]} ({media.error.name})
         </p>
       )}
+      {chatOpen && <Chat room={room} ai={ai} isHost={isHost} onClose={() => setChatOpen(false)} />}
       {snapshot.view ? (
         <Board room={room} media={media} isHost={isHost} />
       ) : (

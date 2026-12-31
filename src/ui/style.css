@@ -93,6 +93,15 @@ button.tile:hover { transform: translateY(-.2rem); }
 .h4 { color: #b3261e; } .h5 { color: #17763f; }
 .h6 { width: 55%; height: 60%; border: calc(var(--tw) * .07) double #1d5fa8; border-radius: 2px; }
 
+.badge { display: inline-block; margin-left: .35rem; padding: 0 .35rem; border-radius: 1rem; background: #f2c14e; color: #201700; font-size: .7rem; font-weight: 700; }
+.chat { position: fixed; z-index: 3; top: 4rem; right: .5rem; width: min(22rem, calc(100vw - 1rem)); height: min(28rem, calc(100vh - 5rem)); display: flex; flex-direction: column; gap: .5rem; padding: .6rem; background: var(--solid); border: 1px solid var(--gold); border-radius: .8rem; box-shadow: 0 .5rem 2rem #0007; }
+.chat ul { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.chat li { align-self: flex-start; max-width: 90%; padding: .3rem .6rem; border-radius: .6rem; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.chat li.me { align-self: flex-end; }
+.chat li b { display: block; font-size: .75rem; opacity: .8; }
+.chat form { display: flex; gap: .4rem; }
+.chat form input { flex: 1; min-width: 0; }
+.chat .check { display: flex; gap: .4rem; align-items: center; }
 .result { position: fixed; inset: 0; margin: auto; z-index: 2; width: min(40rem, 94vw); height: fit-content; max-height: 94vh; overflow: auto; text-align: center; background: var(--solid); border: 1px solid var(--gold); border-radius: 1rem; padding: 1rem; box-shadow: 0 1rem 4rem #000a; }
 .result .melds { justify-content: center; margin-top: .6rem; }
 .result ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }

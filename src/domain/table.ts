@@ -5,11 +5,23 @@ import { SEATS } from './seats.ts';
 
 /** A person holding a seat. `token` proves it is the same person when they come back. */
 export type Occupant = { name: string; token: string; present: boolean; audio: boolean; video: boolean };
-export type Table = { seats: (Occupant | null)[]; deal: Deal | null; password: string };
+/** `name` is null when a bot seat speaks; `seat` is null when the AI has no seat of its own. */
+export type ChatMessage = { id: number; seat: number | null; name: string | null; ai: boolean; text: string };
+/** `moves` counts changes to the game, so a turn timer can tell them from other updates. */
+export type Table = {
+  seats: (Occupant | null)[];
+  deal: Deal | null;
+  password: string;
+  moves: number;
+  chat: ChatMessage[];
+};
 /** `name` is null for a seat nobody has taken. `human` is false while a bot plays it. */
 export type Player = { name: string | null; human: boolean; audio: boolean; video: boolean };
 /** What an outsider may know about a table. Never includes the password. */
 export type Summary = { host: string; humans: number; locked: boolean; started: boolean };
+
+const CHAT_KEPT = 50;
+const CHAT_LENGTH = 300;
 
 const occupant = (name: string, token: string): Occupant => ({
   name: name.slice(0, 16) || 'Guest',
@@ -24,6 +36,8 @@ export const openTable = (hostName: string, token: string, password = ''): Table
   seats: [occupant(hostName, token), null, null, null],
   deal: null,
   password,
+  moves: 0,
+  chat: [],
 });
 
 export const summary = (table: Table): Summary => ({
@@ -63,10 +77,25 @@ export function setDevices(table: Table, seat: number, audio: boolean, video: bo
 export function startDeal(table: Table): boolean {
   if (table.deal && table.deal.phase !== 'over') return false;
   table.deal = table.deal ? nextDeal(table.deal) : deal();
+  table.moves++;
   return true;
 }
 
-export const act = (table: Table, seat: number, action: Action) => !!table.deal && apply(table.deal, seat, action);
+export function act(table: Table, seat: number, action: Action): boolean {
+  if (!table.deal || !apply(table.deal, seat, action)) return false;
+  table.moves++;
+  return true;
+}
+
+/** Add a chat line. Returns false if there is nothing to say. */
+export function post(table: Table, seat: number | null, text: string, ai = false): boolean {
+  const clean = text.trim().slice(0, CHAT_LENGTH);
+  if (!clean) return false;
+  const name = seat === null ? null : (table.seats[seat]?.name ?? null);
+  table.chat.push({ id: (table.chat.at(-1)?.id ?? 0) + 1, seat, name, ai, text: clean });
+  table.chat = table.chat.slice(-CHAT_KEPT);
+  return true;
+}
 
 const isHuman = (table: Table, seat: number) => !!table.seats[seat]?.present;
 
@@ -81,7 +110,7 @@ export function pending(table: Table): { seats: number[]; bots: boolean } {
 export function autoPlay(table: Table, seats: number[]) {
   for (const i of seats) {
     const a = botAction(table.deal!, i);
-    if (a) apply(table.deal!, i, a);
+    if (a) act(table, i, a);
   }
 }
 
